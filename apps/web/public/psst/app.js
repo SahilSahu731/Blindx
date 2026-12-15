@@ -1,4 +1,5 @@
 import { COUNTRIES, ownCountry } from "./countries.js";
+import { FACTS, FULL, ROUNDS } from "./games.js";
 import { makeGlobe } from "./globe.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
@@ -188,11 +189,11 @@ const openChat = async (data, fresh) => {
   const now = chat;
   hideKnock(); document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   $("name").textContent = chat.them;
-  $("ask").textContent = data.question;
   // A drawing made from their made-up name. The blindfold stays on until you keep each other.
-  $("face").innerHTML = face(seedOf(chat.them)); $("face").classList.toggle("seen", Boolean(data.friend));
+  $("face").innerHTML = face(seedOf(chat.them)); 
   hush(); hideMarks(); $("log").replaceChildren(); $("text").value = ""; showEmojis(false); drawIdeas();
   data.said.forEach(slip);
+  chat.peek = null; chat.game = null; hideStage(); drawPeek(data.peek); drawGame(data.game, fresh);
   if (data.swapped) drawSwapped(data.swapped);
   if (data.swap) drawSwap();
   for (const id of ["top", "note", "say", "starters"]) $(id).hidden = false;
@@ -213,7 +214,7 @@ const openChat = async (data, fresh) => {
   }
   show("chat"); drawArrows(); $("log").scrollTop = $("log").scrollHeight;
   if (chat.over) return;
-  note(chat.away ? awayText() : fresh ? `You're ${chat.you}. ${known ? `${chat.them} is back.` : "You could both answer the question."}` : "", chat.away ? 0 : 7000);
+  note(chat.away ? awayText() : fresh ? `You're ${chat.you}. ${known ? `${chat.them} is back.` : "Say hi, or press Play."}` : "", chat.away ? 0 : 7000);
   if (matchMedia("(hover:hover)").matches) $("text").focus(); else $("name").focus();
 };
 // Conversation starters above the message box. One tap sends it and a new one takes its place.
@@ -290,7 +291,7 @@ const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
   chat.over = true; chat.away = false; status();
-  drop(); showMenu(false);
+  drop(); showMenu(false); showGames(false); hideStage(); if ($("looking").open) $("looking").close();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
@@ -312,7 +313,7 @@ const waiting = () => {
 const TIPS = [
   "You'll meet as soon as someone fits what you want, and you fit what they want.",
   "They can't see your face, and you can't see theirs.",
-  "You'll both get the same question, so nobody has to start with hi.",
+  "Don't know what to say? Press Play and let a game start it.",
   "If you both press Keep in touch, the blindfolds come off.",
   "If only you press Keep in touch, they're never told.",
   "You can open another tab. We'll make a sound when someone comes.",
@@ -346,8 +347,199 @@ const fail = (answer) => {
   return answer.error || "We can't reach the page right now. Check your connection and try again.";
 };
 
-/* ---------- swapping socials ---------- */
+/* ---------- the blindfolds ---------- */
 const make = (tag, text = "", className = "") => { const one = document.createElement(tag); one.textContent = text; one.className = className; if (tag === "button") one.type = "button"; return one; };
+const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
+const reveal = ({ mine, theirs }) => {
+  const card = make("li", "", "reveal"); const row = make("div", "", "pair");
+  row.append(...[[chat.you, mine, "You"], [chat.them, theirs, they()[0]]].map(([name, fact, who]) => {
+    const side = make("div"); const head = make("div", "", "head"); head.innerHTML = face(seedOf(name));
+    side.append(head, make("small", `${who === "You" ? "Your" : { She: "Her", He: "His", They: "Their" }[who]} ${FACTS[fact.kind].toLowerCase().replace("what i do", "work")}`), make("strong", fact.text)); return side;
+  }));
+  card.append(make("strong", "The blindfolds are off!"), row);
+  $("log").querySelector(".reveal")?.remove(); $("log").append(card); $("log").scrollTop = $("log").scrollHeight;
+  setTimeout(() => card.classList.add("seen", "off"), calm.matches ? 0 : 700);
+};
+const drawPeek = (peek) => {
+  const before = chat.peek; chat.peek = peek;
+  const off = !peek || Boolean(peek.facts); const full = !off && peek.points >= FULL;
+  $("peek").hidden = off; $("peek").classList.toggle("full", full);
+  $("face").classList.toggle("seen", off);
+  // It slips a little each time, until you can nearly see their eyes.
+  $("face").style.setProperty("--slip", off ? "0" : String(peek.points / FULL));
+  if (off) { if ($("looking").open) $("looking").close(); if (peek && !before?.facts) { note(""); reveal(peek.facts); } return; }
+  $("track").firstChild.style.width = `${(peek.points / FULL) * 100}%`;
+  $("peekt").textContent = !full ? "Blindfolds" : peek.ready ? `Waiting for ${them()}` : peek.waiting ? `${they()[0]} ${they()[0] === "They" ? "want" : "wants"} to look!` : "Take them off!";
+  if (full && before && before.points < FULL) note("The blindfolds are loose. Press the yellow button to look.", 7000);
+  else if (peek.waiting && !before?.waiting && !peek.ready) note(`${chat.them} wants to take the blindfolds off.`, 7000);
+};
+let showing = "name";
+const drawFacts = () => {
+  for (const button of $("facts").children) button.ariaPressed = String(button.dataset.kind === showing);
+  $("fact").placeholder = { name: "only your first name", age: "how old are you?", work: "student, nurse, pirate…", talent: "I can…" }[showing]; $("fact").inputMode = showing === "age" ? "numeric" : "text"; $("facte").textContent = "";
+};
+$("facts").append(...Object.entries(FACTS).map(([kind, label]) => { const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.dataset.kind = kind; button.onclick = () => { showing = kind; $("fact").value = ""; drawFacts(); $("fact").focus(); }; return button; }));
+$("peek").onclick = () => {
+  if (!chat?.peek || chat.over) return;
+  if (chat.peek.points < FULL) { note("They slip each time you two answer each other or play. When they're loose, you can both look.", 7000); return; }
+  if (chat.peek.ready) { note(`You're ready. Waiting for ${chat.them}.`, 4000); return; }
+  $("fact").value = ""; drawFacts(); $("looking").showModal(); $("fact").focus();
+};
+$("showing").onsubmit = async (event) => {
+  event.preventDefault(); if (!$("fact").value.trim()) { $("facte").textContent = "Type something first."; return; }
+  const now = chat; const answer = await ask("look", { kind: showing, text: $("fact").value });
+  if (chat !== now || chat.over) return;
+  if (answer.code === "ADULTS") { closeChat("This chat has ended", answer.error); return; }
+  if (!answer.ok) { $("facte").textContent = fail(answer); return; }
+  $("looking").close();
+};
+
+/* ---------- games ---------- */
+const GAMES = { same: ["⚡", "Same or not?", "Pick at the same time. Do you match?"], truth: ["🍾", "Truth or dare", "Spin the bottle and see who's up."], draw: ["🎨", "Draw together", "One board, two pens."] };
+const doing = async (event, data) => { const now = chat; const answer = await ask(event, data); if (chat === now && !chat.over && !answer.ok) note(fail(answer), 4000); return answer.ok; };
+const pop = (menu, button, open) => {
+  menu.hidden = !open; button.setAttribute("aria-expanded", String(open));
+  if (open && !calm.matches) menu.animate([{ opacity: 0, transform: "translateY(-8px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,1.4,.4,1)" });
+};
+const showGames = (open) => pop($("games"), $("play"), open);
+$("play").onclick = () => {
+  if (!chat || chat.over) return;
+  if (chat.game && !chat.game.done) { note("Finish this game first, or stop it.", 4000); return; }
+  showMenu(false); showGames($("games").hidden);
+};
+const play = (type) => { showGames(false); return doing("play", { type }); };
+$("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => {
+  const button = document.createElement("button"); button.type = "button";
+  const text = document.createElement("span"); const line = document.createElement("small"); line.textContent = about; text.append(name, line);
+  const tile = document.createElement("i"); tile.textContent = icon; tile.ariaHidden = "true";
+  button.append(tile, text); button.onclick = () => play(type); return button;
+}));
+let holding = 0; // while an answer is being shown, the next round waits
+let board; // the canvas being drawn on
+const COLOURS = ["#3350e6", "#ff4f8b"];
+const SIZE = [1000, 560];
+const ink = ({ colour, points }) => {
+  if (!board) return;
+  const pen = board.getContext("2d"); pen.strokeStyle = COLOURS[colour]; pen.lineWidth = 9; pen.lineCap = pen.lineJoin = "round";
+  pen.beginPath(); pen.moveTo(points[0], points[1]);
+  for (let i = 0; i < points.length; i += 2) pen.lineTo(points[i], points[i + 1]);
+  pen.stroke();
+};
+const hideStage = () => { clearTimeout(holding); holding = 0; board = null; $("stage").hidden = true; $("stage").replaceChildren(); document.body.classList.remove("drawing"); };
+const setStage = (title, side, ...rest) => {
+  const { game } = chat; const top = make("div", "", "stagetop");
+  const close = make("button", game.done ? "Close" : "Stop"); close.onclick = () => { if (!game.done) ask("quit"); chat.game = game.done ? game : null; hideStage(); };
+  top.append(make("strong", title), make("span", side), close);
+  $("stage").replaceChildren(top, ...rest); $("stage").hidden = false; $("log").scrollTop = $("log").scrollHeight;
+};
+const again = (type, text) => { const button = make("button", text, "go"); button.onclick = () => play(type); return button; };
+
+const tile = (text) => { const button = make("button", "", "tile"); const at = text.indexOf(" "); const icon = make("i", text.slice(0, at)); icon.ariaHidden = "true"; button.append(icon, make("span", text.slice(at + 1))); return button; };
+const drawSame = (game) => {
+  const score = `${game.score} the same`; const say = make("p");
+  if (game.done) {
+    const verdict = ["Total opposites. That can be fun.", "Very different. Ask why!", "A bit alike.", "You two get each other.", "Almost the same person!", "Are you twins?!"][Math.round((game.score / ROUNDS) * 5)];
+    const big = make("p", `${game.score} out of ${ROUNDS}`, "score");
+    say.textContent = verdict; setStage("Same or not?", "", big, say, choices(again("same", "Play again"))); return;
+  }
+  const row = make("div", "", "tiles");
+  row.append(...game.pair.map((text, side) => {
+    const button = tile(text); button.ariaPressed = String(game.picked === side); button.disabled = game.picked !== null;
+    button.onclick = () => { button.ariaPressed = "true"; for (const one of row.children) one.disabled = true; void doing("choose", { round: game.round, side }); };
+    return button;
+  }));
+  say.textContent = game.picked !== null ? `Waiting for ${them()}…` : game.waiting ? `${they()[0]} picked already. Your turn!` : "Pick one. It stays secret until you both do.";
+  setStage("Same or not?", `${game.round + 1} of ${ROUNDS} · ${score}`, row, say);
+};
+const drawMatch = (game) => {
+  const { last } = game; const same = last.mine === last.theirs; const row = make("div", "", "tiles shown");
+  row.append(...last.pair.map((text, side) => {
+    const button = tile(text); button.disabled = true; button.classList.toggle("hit", same && last.mine === side);
+    const who = [last.mine === side && "You", last.theirs === side && they()[0]].filter(Boolean);
+    if (who.length) button.append(make("b", who.length === 2 ? "Both of you" : who[0]));
+    if (!who.length) button.classList.add("miss");
+    if (!calm.matches) button.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 380, delay: side * 90, fill: "backwards", easing: "cubic-bezier(.2,1.4,.4,1)" });
+    return button;
+  }));
+  setStage("Same or not?", `${game.round} of ${ROUNDS} · ${game.score} the same`, row, make("p", same ? "Same! 🎉" : "Opposites! 😄", "verdict"));
+};
+
+const drawTruth = (game, fresh) => {
+  const heads = make("div", "", "spin"); const bottle = make("div", "", "bottle"); const landed = game.mine ? -90 : 90;
+  bottle.innerHTML = '<svg viewBox="0 0 24 64" aria-hidden="true"><path fill="#1fa869" d="M9 3h6v15c0 5 6 7 6 14v25a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V32c0-7 6-9 6-14Z"/><path fill="#ffd83b" d="M8 1h8v6H8zM3 36h18v14H3z"/></svg>';
+  heads.append(...[chat.you, null, chat.them].map((name, i) => { if (!name) return bottle; const head = make("div", "", "head"); head.innerHTML = face(seedOf(name)); head.classList.toggle("up", (i === 0) === game.mine); return head; }));
+  bottle.style.transform = `rotate(${landed}deg)`;
+  const say = make("p"); const rest = [heads, say]; let spinning = 0;
+  if (!game.kind) {
+    const row = choices(...(game.mine ? [["truth", "Truth"], ["dare", "Dare"]].map(([kind, name]) => { const button = make("button", name, "go"); button.onclick = () => doing("dare", { kind }); return button; }) : []));
+    const land = () => { say.textContent = game.mine ? "It's you! Truth or dare?" : `It landed on ${them()}. Truth or dare?`; heads.classList.add("landed"); row.hidden = !game.mine; };
+    rest.push(row); row.hidden = true;
+    if (fresh && !calm.matches) {
+      say.textContent = "Who's it going to be…"; spinning = 2600;
+      bottle.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${1440 + landed}deg)` }], { duration: spinning, easing: "cubic-bezier(.12,.7,.1,1)" });
+    }
+    if (spinning) setTimeout(() => { if (chat?.game === game) land(); }, spinning); else land();
+  } else {
+    heads.classList.add("landed");
+    rest.splice(1, 1, make("p", game.text, "prompt"), say);
+    if (game.done) { say.textContent = game.mine ? `${they()[0]} gave you a ${game.cheer}` : `You gave ${them()} a ${game.cheer}`; rest.push(choices(again("truth", "Spin again"))); }
+    else if (game.mine) { say.textContent = "Answer in the chat."; const other = make("button", "Another one"); other.onclick = () => doing("dare", { kind: game.kind }); rest.push(choices(other)); }
+    else { say.textContent = `How did ${they()[0].toLowerCase()} do?`; rest.push(choices(...REACTIONS.map((emoji) => { const button = make("button", emoji, "cheer"); button.ariaLabel = `Give ${emoji}`; button.onclick = () => doing("cheer", { emoji }); return button; }))); }
+  }
+  setStage("Truth or dare", game.kind ? (game.kind === "truth" ? "Truth" : "Dare") : "", ...rest);
+};
+
+const savePicture = (game) => {
+  const sheet = document.createElement("canvas"); sheet.width = SIZE[0]; sheet.height = SIZE[1] + 110; const pen = sheet.getContext("2d");
+  pen.fillStyle = "#3350e6"; pen.fillRect(0, 0, sheet.width, sheet.height); pen.fillStyle = "#fff"; pen.fillRect(0, 0, ...SIZE); pen.drawImage(board, 0, 0);
+  const font = getComputedStyle(document.body).fontFamily; pen.textBaseline = "middle";
+  pen.font = `800 32px ${font}`; pen.fillText(game.prompt, 32, SIZE[1] + 40, 936); pen.font = `500 23px ${font}`; pen.fillText("drawn by two strangers on Psst", 32, SIZE[1] + 79);
+  sheet.toBlob((blob) => { const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "psst-drawing.png"; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10_000); });
+};
+const drawBoard = (game) => {
+  const canvas = make("canvas"); [canvas.width, canvas.height] = SIZE; canvas.ariaLabel = `The board: ${game.prompt}`; canvas.role = "img"; board = canvas;
+  document.body.classList.toggle("drawing", !game.done);
+  if (!game.done) {
+    let points = null; let timer; let line = Math.max(-1, ...game.strokes.filter((one) => one.colour === game.colour).map((one) => one.line));
+    const at = (event) => { const box = canvas.getBoundingClientRect(); return [(event.clientX - box.left) / box.width * SIZE[0], (event.clientY - box.top) / box.height * SIZE[1]].map((value, i) => Math.round(Math.max(0, Math.min(SIZE[i], value)))); };
+    // A few times a second, so the other person sees the line grow.
+    const flush = () => {
+      if (!points || points.length < 2) return;
+      const part = { colour: game.colour, line, points }; game.strokes.push(part); ink(part); points = points.slice(-2);
+      void doing("stroke", { line, points: part.points });
+    };
+    canvas.onpointerdown = (event) => {
+      if (event.button) return;
+      event.preventDefault(); canvas.setPointerCapture(event.pointerId); line += 1; points = at(event); ink({ colour: game.colour, points }); clearInterval(timer); timer = setInterval(() => { if (points?.length > 2) flush(); }, 120);
+    };
+    canvas.onpointermove = (event) => {
+      if (!points) return;
+      const next = at(event); const last = points.slice(-2); if (Math.hypot(next[0] - last[0], next[1] - last[1]) < 4) return;
+      points.push(...next); ink({ colour: game.colour, points: [...last, ...next] }); if (points.length >= 300) flush();
+    };
+    canvas.onpointerup = canvas.onpointercancel = () => { if (!points) return; clearInterval(timer); if (points.length > 2 || !game.strokes.some((one) => one.colour === game.colour && one.line === line)) flush(); points = null; };
+  }
+  const undo = make("button", "Undo"); undo.onclick = () => { if (game.strokes.some((one) => one.colour === game.colour)) void doing("undraw"); }; const done = make("button", "Done", "go"); done.onclick = () => doing("finish");
+  const keep = make("button", "Save picture", "go"); keep.onclick = () => savePicture(game); const more = again("draw", "Draw again"); more.className = "";
+  const key = make("p", "", "key"); key.append(...[["You", game.colour], [they()[0], 1 - game.colour]].map(([name, colour]) => { const one = make("span", name); one.style.setProperty("--pen", COLOURS[colour]); return one; }));
+  const row = game.done ? choices(...(game.strokes.length ? [keep] : []), more) : choices(undo, done); row.prepend(key);
+  setStage(game.prompt, "", canvas, row);
+  game.strokes.forEach(ink);
+};
+const drawGame = (game, loud = true) => {
+  const before = chat.game; chat.game = game;
+  if (!game) { hideStage(); return; }
+  showGames(false);
+  if (holding && game.id === before?.id) return;
+  const draw = () => ({ same: drawSame, truth: drawTruth, draw: drawBoard })[chat.game.type](chat.game, loud && before?.id !== game.id);
+  clearTimeout(holding); holding = 0;
+  if (game.type !== "draw") { board = null; document.body.classList.remove("drawing"); }
+  // Show how you matched before moving on.
+  if (loud && game.type === "same" && game.last && before?.id === game.id && before.round !== game.round) { drawMatch(game); holding = setTimeout(() => { holding = 0; if (chat?.game?.id === game.id && !chat.over) draw(); }, 2200); return; }
+  draw();
+};
+
+/* ---------- swapping socials ---------- */
 const listed = (apps) => new Intl.ListFormat("en").format(apps.map((app) => APPS[app].name));
 const logos = (apps) => { const row = make("div", "", "logos"); row.innerHTML = apps.map(logo).join(""); return row; };
 const swapCard = (title, text, ...rest) => {
@@ -359,7 +551,6 @@ const swapCard = (title, text, ...rest) => {
   return card;
 };
 const drop = () => { chat.swap = null; $("log").querySelector(".swap:not(.done)")?.remove(); };
-const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
 
 // Nobody is told the other person's gender. This only repeats who you asked to meet.
 const they = () => (!chat.friend && { woman: ["She", "her", "her", "wants"], man: ["He", "him", "his", "wants"] }[seek?.want]) || ["They", "them", "their", "want"];
@@ -417,10 +608,8 @@ const drawSwap = () => {
   swapCard(`You asked for ${swap.want.length ? `${they()[2]} ${listed(swap.want)}` : `${they()[2]} social`}`, `Waiting for ${them()} to choose.`, ...(swap.want.length ? [logos(swap.want)] : []), choices(cancel));
 };
 const showMenu = (open) => {
-  $("menu").hidden = !open; $("social").setAttribute("aria-expanded", String(open));
-  if (!open) return;
   $("menup").textContent = `Pick one, or just ask ${them()}`; $("askany").textContent = `Ask ${them()}`;
-  if (!calm.matches) $("menu").animate([{ opacity: 0, transform: "translateY(-8px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,1.4,.4,1)" });
+  pop($("menu"), $("social"), open);
 };
 $("four").innerHTML = ["instagram", "snapchat", "facebook", "whatsapp"].map(logo).join("");
 $("apps").append(...Object.keys(APPS).map((app) => {
@@ -430,10 +619,10 @@ $("askany").onclick = () => askFor([]);
 $("social").onclick = () => {
   if (!chat || chat.over) return;
   if (chat.swap) { $("log").scrollTop = $("log").scrollHeight; note(chat.swap.mine ? `${chat.them} hasn't answered yet.` : `Answer ${chat.them} first.`, 4000); return; }
-  showMenu($("menu").hidden);
+  showGames(false); showMenu($("menu").hidden);
 };
-document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); });
-$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } };
+document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); if (!$("games").hidden && !event.target.closest("#games,#play")) showGames(false); });
+$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } if (event.key === "Escape" && !$("games").hidden) { showGames(false); $("play").focus(); } };
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
@@ -500,12 +689,19 @@ const count = (here) => {
 socket.on("online", (data) => count(data.here));
 socket.on("met", (data) => openChat(data, true));
 let typing;
-socket.on("question", (data) => {
+socket.on("game", (data) => {
   if (!chat || chat.over) return;
-  $("ask").textContent = data.text;
-  if (!calm.matches) $("ask").animate([{ transform: "rotateX(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "ease-out" });
-  if (!data.mine) note(`${chat.them} picked a new question.`, 4000);
+  if (!data && chat.game && !chat.game.done) note(`${chat.them} stopped the game.`, 4000);
+  if (data && data.id !== chat.game?.id) ping(`(!) ${chat.them} wants to play`);
+  drawGame(data);
 });
+socket.on("stroke", ({ id, ...line }) => { if (chat?.game?.id === id && chat.game.type === "draw") { chat.game.strokes.push(line); ink(line); } });
+socket.on("undraw", ({ id, colour, line }) => {
+  if (chat?.game?.id !== id || chat.game.type !== "draw") return;
+  const { strokes } = chat.game; strokes.splice(0, strokes.length, ...strokes.filter((one) => one.colour !== colour || one.line !== line));
+  board?.getContext("2d").clearRect(0, 0, ...SIZE); strokes.forEach(ink);
+});
+socket.on("peek", (data) => { if (chat && !chat.over) drawPeek(data); });
 socket.on("swap", (data) => {
   if (!chat || chat.over) return;
   showMenu(false); chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} asked for your socials`);
@@ -550,7 +746,7 @@ socket.on("friends", (data) => {
   friends = [{ key: data.key, name: data.name, you: data.you }, ...friends].slice(0, 100);
   save(localStorage, "psst.friends", friends);
   save(sessionStorage, "psst.names", { ...load(sessionStorage, "psst.names", {}), [data.key]: { name: data.name, you: data.you } });
-  if (chat) { chat.friend = data.key; drawKeep(); $("face").classList.add("seen"); }
+  if (chat) { chat.friend = data.key; drawKeep(); drawPeek(null); }
   note(`You both chose to keep in touch. ${data.name} is in your friends now.`, 8000);
   drawFriends();
 });
@@ -637,7 +833,6 @@ $("start").onsubmit = (event) => {
   look();
 };
 $("widen").onclick = () => { seek = { ...seek, to: "any" }; look(); };
-$("ask2").onclick = async () => { $("ask2").disabled = true; const answer = await ask("question"); $("ask2").disabled = false; if (!answer.ok) note(fail(answer), 4000); };
 $("stop").onclick = () => { ask("stop"); home(); };
 const INVITE = "Invite a friend";
 $("link").textContent = INVITE;

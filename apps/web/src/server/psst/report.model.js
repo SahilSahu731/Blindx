@@ -9,6 +9,7 @@ const PsstReportSchema = new mongoose.Schema({
   _id: { type: String, default: () => crypto.randomUUID() },
   reason: { type: String, required: true, enum: REASONS },
   messages: { type: [{ _id: false, by: { type: String, enum: ["reporter", "reported"] }, text: String }], default: [] },
+  drawing: { type: [{ _id: false, by: { type: String, enum: ["reporter", "reported"] }, points: [Number] }], default: [] },
   day: { type: String, required: true },
   expiresAt: { type: Date, required: true },
 }, { versionKey: false, timestamps: false, collection: "psst_reports" });

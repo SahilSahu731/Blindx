@@ -4,6 +4,7 @@ export interface ChatReport {
   id: string
   reason: "sexual" | "minor" | "threat" | "hate" | "scam" | "other"
   messages: { by: "reporter" | "reported"; text: string }[]
+  drawing: { by: "reporter" | "reported"; points: number[] }[]
   day: string
   canBlock: boolean
 }

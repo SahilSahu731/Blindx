@@ -37,13 +37,17 @@ authenticated API flows.
 A standalone page at `/psst`. People choose a blind date or a blind friendship, their gender,
 who they want to meet and a country to meet someone from. Their own country comes from their
 device's time zone, never from their address. Two people are paired
-only when each fits what the other asked for. They see a made-up name, the other's country and
-a shared question; gender and the other choices are never sent. If both choose "Keep in touch" they become friends: each browser saves a shared random key, and they
+only when each fits what the other asked for. They see a made-up name and the other's country;
+gender and the other choices are never sent. If both choose "Keep in touch" they become friends: each browser saves a shared random key, and they
 can knock when both are online.
+
+Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
+Truth or dare and Draw together. Answering each other and playing slips the blindfolds; when they are loose,
+both can choose one true thing to show, and neither sees anything until both have.
 
 The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,
 chats and blocks live in memory, so run **one process only**, and a restart ends every chat.
-Messages are never logged or saved, except that a report stores the last 30 for reviewers at
+Messages are never logged or saved, except that a report stores the last 30 and the last shared drawing for reviewers at
 `/admin-dashboard/psst` for 30 days. Blocks use a hash of the address with a key that changes
 daily. Links and contact details are refused in messages until both people keep each other. "Get social"
 asks for a username; the other person picks what to give or rejects, and usernames are never saved or reported. The 18+ check

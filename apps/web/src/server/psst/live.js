@@ -4,10 +4,11 @@ import { ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
 
 import { COUNTRIES } from "../../../public/psst/countries.js";
-import { QUESTIONS } from "../../../public/psst/questions.js";
+import { FACTS, FULL } from "../../../public/psst/games.js";
 import { REACTIONS } from "../../../public/psst/reactions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
 import { normalize, saysMinor, scan } from "../pile/safety.js";
+import { MOVES, startGame, TYPES, viewGame } from "./games.js";
 import PsstReport, { REASONS } from "./report.model.js";
 
 // Everything here lives in this process's memory and is gone when people leave. It also
@@ -39,6 +40,12 @@ const SHAPES = {
   react: z.object({ n: z.number().int().positive(), emoji: z.enum(REACTIONS).nullable() }).strict(),
   swap: z.object({ want: z.array(app).max(Object.keys(APPS).length) }).strict(),
   swapback: z.object({ give: given }).strict(),
+  play: z.object({ type: z.enum(TYPES) }).strict(),
+  choose: z.object({ round: z.number().int().min(0), side: z.union([z.literal(0), z.literal(1)]) }).strict(),
+  dare: z.object({ kind: z.enum(["truth", "dare"]) }).strict(),
+  cheer: z.object({ emoji: z.enum(REACTIONS) }).strict(),
+  stroke: z.object({ line: z.number().int().min(0).max(10_000), points: z.array(z.number().int().min(0).max(1000)).min(2).max(400).refine((list) => list.length % 2 === 0) }).strict(),
+  look: z.object({ kind: z.enum(Object.keys(FACTS)), text: z.string().max(200) }).strict(),
   report: z.object({ reason: z.enum(REASONS) }).strict(),
   friends: z.object({ keys: z.array(key).max(100) }).strict(),
   friend: z.object({ key }).strict(),
@@ -55,6 +62,10 @@ const REFUSED = {
   OLD: "That message is too old to react to.",
   USERNAME: "Use the username or the link to your profile. WhatsApp needs the full number with country code.",
   ASKED: "You've asked a few times already. Give it some time.",
+  PLAYING: "Finish this game first, or stop it.",
+  ENDED: "That game has moved on.",
+  EARLY: "The blindfolds are still on. Talk or play a bit more.",
+  FACT: "That doesn't look right. Try again.",
   OPEN: "There's already a question waiting for an answer.",
   CLOSED: "They took the question back.",
   INVALID: "That request didn't look right.",
@@ -86,13 +97,42 @@ const tooMany = (person, kind, max, windowMs) => {
   return times.length >= max;
 };
 
+/** How far the blindfolds have slipped. What each of them will show stays secret until both want to look. */
+const viewPeek = (chat, person) => {
+  if (chat.friend) return null;
+  const them = chat.people.find((one) => one !== person);
+  const open = chat.facts.size === 2;
+  return { points: chat.points, ready: chat.facts.has(person), waiting: chat.facts.has(them), facts: open ? { mine: chat.facts.get(person), theirs: chat.facts.get(them) } : null };
+};
+const tellPeek = (chat) => { for (const one of chat.people) send(one, "peek", viewPeek(chat, one)); };
+const closer = (chat, points) => {
+  if (!points || chat.friend || chat.points >= FULL) return;
+  chat.points = Math.min(FULL, chat.points + points);
+  tellPeek(chat);
+};
+const tellGame = (chat) => { for (const one of chat.people) send(one, "game", viewGame(chat, one)); };
+const move = (name, limit) => (person, data) => {
+  const { chat } = person;
+  if (!chat) throw new Refusal("GONE");
+  if (tooMany(person, name, limit, 10_000)) throw new Refusal("SLOW");
+  const points = MOVES[name](chat, person, data);
+  if (points === false) throw new Refusal("ENDED");
+  // Lines come and go on their own, so nobody's pen is interrupted.
+  const line = chat.game && { id: chat.game.id, colour: chat.people.indexOf(person) };
+  if (name === "stroke") send(other(person), "stroke", { ...line, ...data });
+  else if (name === "undraw") for (const one of chat.people) send(one, "undraw", { ...line, line: chat.game.undone });
+  else tellGame(chat);
+  closer(chat, points);
+};
+
 /** What one person sees of the chat: a made-up name and a country, never who the other is. */
 const view = (person) => {
   const { chat } = person;
   const them = other(person);
   return {
     you: chat.names.get(person), them: chat.names.get(them), here: Boolean(them.socket),
-    country: chat.friend ? null : chat.countries.get(them), mode: chat.mode, question: chat.question, age: Date.now() - chat.began,
+    country: chat.friend ? null : chat.countries.get(them), mode: chat.mode, age: Date.now() - chat.began,
+    game: viewGame(chat, person), peek: viewPeek(chat, person),
     friend: chat.friend, kept: chat.keep.has(person),
     said: chat.log.map(({ by, n, text, marks }) => ({ n, text, mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
     swap: chat.swap && { mine: chat.swap.by === person, want: chat.swap.want },
@@ -112,7 +152,7 @@ const begin = (a, b, friend = null) => {
   while (names.get(a) === names.get(b)) names.set(b, makeName());
   const mode = friend ? "friend" : a.seek.mode;
   const countries = new Map([[a, a.seek?.from], [b, b.seek?.from]]);
-  const chat = { people: [a, b], names, countries, mode, question: pick(QUESTIONS[mode]), log: [], count: 0, began: Date.now(), keep: new Set(), swap: null, given: null, friend };
+  const chat = { people: [a, b], names, countries, mode, log: [], count: 0, began: Date.now(), keep: new Set(), swap: null, given: null, game: null, played: 0, used: {}, points: 0, facts: new Map(), friend };
   for (const person of chat.people) Object.assign(person, { chat, waiting: false });
   for (const person of chat.people) send(person, "met", view(person));
 };
@@ -198,6 +238,9 @@ const ACTIONS = {
     if (problem && !(problem === "PRIVATE" && chat.friend)) throw new Refusal(problem);
     chat.log = [...chat.log, { by: person, n: chat.count += 1, text, marks: new Map() }].slice(-LOG);
     send(other(person), "said", { n: chat.count, text });
+    // It takes two: only answering each other slips the blindfolds.
+    if (chat.spoke && chat.spoke !== person) closer(chat, 1);
+    chat.spoke = person;
     return { n: chat.count, text };
   },
   // One each per message. Choosing again changes it, null takes it away.
@@ -240,14 +283,42 @@ const ACTIONS = {
   },
   typing(person) { if (person.chat && !tooMany(person, "typing", 10, 10_000)) send(other(person), "typing"); },
   leave(person) { end(person); },
-  // A fresh question lands in front of both of them.
-  question(person) {
+  play(person, { type }) {
     const { chat } = person;
     if (!chat) throw new Refusal("GONE");
-    if (tooMany(person, "question", 5, 20_000)) throw new Refusal("SLOW");
-    const now = chat.question;
-    chat.question = pick(QUESTIONS[chat.mode].filter((each) => each !== now));
-    for (const one of chat.people) send(one, "question", { text: chat.question, mine: one === person });
+    if (chat.game && !chat.game.done) throw new Refusal("PLAYING");
+    if (tooMany(person, "play", 10, MINUTE)) throw new Refusal("SLOW");
+    startGame(chat, type);
+    tellGame(chat);
+  },
+  choose: move("choose", 20),
+  dare: move("dare", 10),
+  cheer: move("cheer", 10),
+  stroke: move("stroke", 160),
+  undraw: move("undraw", 30),
+  finish: move("finish", 10),
+  quit(person) {
+    const { chat } = person;
+    if (!chat?.game || chat.game.done) return;
+    chat.game = null;
+    send(other(person), "game", null);
+  },
+  // Both have to want it. The blindfolds drop at the same moment, each showing one true thing.
+  look(person, { kind, text: raw }) {
+    const { chat } = person;
+    const text = normalize(raw);
+    if (!chat) throw new Refusal("GONE");
+    if (chat.friend || chat.points < FULL) throw new Refusal("EARLY");
+    if (chat.facts.size === 2) throw new Refusal("ENDED");
+    if (tooMany(person, "look", 10, MINUTE)) throw new Refusal("SLOW");
+    const age = kind === "age" && /^\d{1,3}$/.test(text) ? Number(text) : null;
+    if (saysMinor(text) || (age !== null && age < 18)) { end(person); block(person.mark); throw new Refusal("ADULTS"); }
+    if (kind === "age" ? age === null || age > 110 : !text || [...text].length > 60) throw new Refusal("FACT");
+    if (kind === "name" && !/^[\p{L}\p{M}' .-]{1,30}$/u.test(text)) throw new Refusal("FACT");
+    const problem = scan(text);
+    if (problem) throw new Refusal(problem);
+    chat.facts.set(person, { kind, text });
+    tellPeek(chat);
   },
   // Nobody is told they were kept unless they keep the other person too.
   keep(person) {
@@ -291,12 +362,14 @@ const ACTIONS = {
     if (tooMany(person, "report", 5, 60 * MINUTE)) throw new Refusal("SLOW");
     const them = chat.people.find((one) => one !== person);
     const messages = chat.log.map(({ by, text }) => ({ by: by === person ? "reporter" : "reported", text }));
+    // Both hands are on a drawing, so a reviewer sees who drew which line.
+    const drawing = (chat.board ?? []).map(({ by, points }) => ({ by: by === person ? "reporter" : "reported", points }));
     if (person.chat) end(person);
     person.last = null;
     person.avoid.set(them, Infinity);
     if (chat.friend) leaveFriend(person, chat.friend);
     const now = Date.now();
-    const saved = await PsstReport.create({ reason, messages, day: new Date(now).toISOString().slice(0, 10), expiresAt: new Date(now + 30 * DAY) });
+    const saved = await PsstReport.create({ reason, messages, drawing, day: new Date(now).toISOString().slice(0, 10), expiresAt: new Date(now + 30 * DAY) });
     suspects.set(saved._id, them.mark);
     // Three different addresses reporting one person in a day is enough to stop them without waiting for a reviewer.
     const from = (reporters.get(them.mark) || new Set()).add(person.mark);
@@ -304,7 +377,7 @@ const ACTIONS = {
     if (from.size >= REPORTS_TO_BLOCK) block(them.mark);
   },
 };
-const SHAPE = { find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
+const SHAPE = { play: "play", choose: "choose", dare: "dare", cheer: "cheer", stroke: "stroke", look: "look", find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
 
 export function openPsst(io) {
   const room = io.of("/psst");

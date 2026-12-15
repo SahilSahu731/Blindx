@@ -27,7 +27,7 @@ const handle = (work) => async (req, res) => {
 router.get("/", handle(async () => {
   const now = { expiresAt: { $gt: new Date() } };
   const [rows, count] = await Promise.all([PsstReport.find(now).sort({ day: -1, _id: 1 }).limit(50).lean(), PsstReport.countDocuments(now)]);
-  return [200, { count, reports: rows.map(({ _id, reason, messages, day }) => ({ id: _id, reason, messages, day, canBlock: isActive(_id) })) }];
+  return [200, { count, reports: rows.map(({ _id, reason, messages, drawing = [], day }) => ({ id: _id, reason, messages, drawing, day, canBlock: isActive(_id) })) }];
 }));
 router.post("/:id", handle(async (req) => {
   const reportId = id.parse(req.params.id);

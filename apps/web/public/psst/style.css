@@ -117,7 +117,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 /* One panel holds who you're talking to, what you can do, and the question. */
 #top{flex:none;border-radius:20px;background:#2a40c9;box-shadow:0 4px 18px #10195a4d}
 #bar{position:relative;z-index:6;padding:10px 12px;display:flex;align-items:center;gap:8px;flex:none}
-#bar button svg,#ask2 svg,#report2 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bar button svg,#report2 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bar button svg.full{fill:currentColor}
 #face{flex:none;width:52px;height:52px;margin-right:4px;border-radius:50%;background:#4a64f0;overflow:hidden}
 #face svg{display:block;width:100%}
@@ -156,10 +156,80 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #bar #leave.sure{background:#ffdbe2;color:#8c1230}
 #bar .sure svg{display:none}
 #card{position:relative;z-index:5;display:flex;align-items:center;gap:12px;min-height:46px;padding:2px 12px 2px 18px;border-top:1px solid #ffffff26}
-#ask{flex:1;padding:8px 0;font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
-#ask2{color:#fff;flex:none;display:grid;place-items:center;width:44px;min-height:44px;padding:0;background:none;box-shadow:none;opacity:.8}
-#ask2:hover{transform:none;opacity:1;box-shadow:none}
-#ask2:active{scale:.85;transform:none;box-shadow:none}
+/* The blindfolds slip as you talk and play. */
+#peek{flex:1;display:grid;gap:6px;min-width:0;min-height:44px;margin:8px 0;padding:6px 4px 6px 8px;background:none;box-shadow:none;color:#fff;font-size:14px;text-align:left}
+#peek:hover,#peek:active{transform:none;box-shadow:none}
+#track{display:block;height:10px;border-radius:9px;background:#1c2f9e;overflow:hidden}
+#track i{display:block;width:0;height:100%;border-radius:9px;background:var(--sun);transition:width .6s cubic-bezier(.2,1.3,.4,1)}
+#peek.full{place-items:center;padding:6px 14px;border-radius:14px;background:var(--sun);color:var(--ink);font-size:15px;animation:nudge 2.4s ease-in-out infinite}
+#peek.full #track{display:none}
+@keyframes nudge{0%,86%,100%{rotate:0deg}89%{rotate:-2deg}93%{rotate:2deg}96%{rotate:-1deg}}
+#face:not(.seen) .fold{translate:0 calc(var(--slip,0)*-15px)}
+#play{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;padding:5px 15px 5px 8px;border-radius:14px;background:#4059e0;color:#fff;box-shadow:none;font-size:15px}
+#play b{font:inherit}
+#play span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff;font:400 21px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+#play:hover,#play[aria-expanded=true]{background:#4f69f2;transform:none;box-shadow:none}
+#play:active{scale:.95;transform:none;box-shadow:none}
+#games{position:absolute;left:12px;top:calc(100% - 2px);z-index:8;display:grid;gap:4px;width:min(360px,calc(100% - 24px));padding:10px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #0c134b8c;transform-origin:190px 0}
+#games button{display:flex;align-items:center;gap:13px;padding:9px;border-radius:14px;background:none;box-shadow:none;font-size:17px;text-align:left}
+#games button:hover{background:var(--soft);transform:none}
+#games button:active{scale:.97;transform:none}
+#games i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--soft);font:400 25px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+#games small{display:block;font-size:14px;font-weight:500}
+#games :focus-visible{outline-color:var(--ground)}
+/* The game being played stays put above the chat. */
+#stage{flex:none;padding:12px 14px 14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 5px 22px #10195a59;text-align:center;animation:bubble .25s cubic-bezier(.2,1.2,.5,1)}
+#stage p{margin:10px 0 0;font-size:15px;font-weight:600}
+#stage button{box-shadow:none}
+#stage button:hover:enabled{transform:none}
+#stage :focus-visible{outline-color:var(--ground)}
+.stagetop{display:flex;align-items:center;gap:10px;text-align:left}
+.stagetop strong{flex:1;font-size:17px;line-height:1.25}
+.stagetop span{font-size:14px;font-weight:600}
+.stagetop button{min-height:40px;padding:6px 14px;border-radius:12px;background:var(--soft);font-size:14px}
+#stage .row{align-items:center;gap:8px;margin-top:12px}
+#stage .row button{min-height:44px;padding:8px 18px;border-radius:13px;background:var(--soft);font-size:15px}
+#stage .row .go{background:var(--sun)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{position:relative;display:grid;justify-items:center;gap:6px;padding:14px 8px;border-radius:18px;background:var(--soft);font-size:17px}
+.tile i{font:400 38px/1.1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+.tile:hover:enabled{background:#d8deff}
+.tile:active:enabled{scale:.96}
+.tile:disabled{opacity:1}
+.tile[aria-pressed=true]{background:var(--ink);color:#fff}
+.tiles:has([aria-pressed=true]) [aria-pressed=false],.tile.miss{opacity:.45}
+.tile.hit{background:var(--sun)}
+.tile b{position:absolute;top:-8px;left:50%;translate:-50% 0;padding:3px 11px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;white-space:nowrap}
+#stage .verdict{font-size:20px;font-weight:800}
+#stage .score{margin-top:6px;font-size:38px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.spin{display:flex;align-items:center;justify-content:center;gap:34px;margin-top:8px}
+.head{width:62px;height:62px;border-radius:50%;background:#dfe4ff;overflow:hidden;transition:scale .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}
+.head svg{display:block;width:100%}
+.landed .up{scale:1.16;box-shadow:0 0 0 4px var(--sun)}
+.bottle{width:24px;height:64px}
+.bottle svg{display:block;width:100%;height:100%}
+#stage .prompt{font-size:20px;font-weight:800;line-height:1.25;text-wrap:balance}
+#stage .row .cheer{width:46px;padding:0;font:400 25px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+#stage canvas{display:block;width:100%;max-width:min(100%,62dvh);margin:10px auto 0;border-radius:14px;box-shadow:inset 0 0 0 2px #d5dbff;background:#fff;touch-action:none;cursor:crosshair}
+#stage .key{display:flex;gap:14px;margin:0 auto 0 4px}
+.key span{display:flex;align-items:center;gap:6px;font-size:14px}
+.key span::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--pen)}
+#log li.reveal{align-self:center;width:min(100%,420px);max-width:100%;margin:6px 0;padding:18px 14px;border-radius:22px;background:var(--sun);box-shadow:0 5px 22px #10195a59;text-align:center}
+.reveal>strong{font-size:21px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pair>div{display:grid;justify-items:center;align-content:start}
+.pair .head{width:92px;height:92px;background:#fff}
+.reveal .fold{transition:translate .9s cubic-bezier(.3,1.5,.5,1)}
+.pair small{margin-top:8px;font-size:14px;font-weight:600}
+.pair strong{font-size:20px;line-height:1.2;opacity:0;scale:.6;transition:opacity .3s .8s,scale .45s .8s cubic-bezier(.2,1.6,.4,1);overflow-wrap:anywhere}
+.reveal.off .pair strong{opacity:1;scale:1}
+#facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#facts button{min-height:46px;padding:8px;border-radius:13px;background:var(--soft);box-shadow:none;font-size:16px}
+#facts button:hover{transform:none}
+#facts button[aria-pressed=true]{background:var(--ink);color:#fff}
+#fact{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:13px;padding:8px 16px;background:var(--soft);color:var(--ink);font:500 17px/1.2 var(--ui)}
+#facte{margin:8px 0 0!important;color:#a3123a;font-weight:700}#facte:empty{display:none}
+#looking .row{margin-top:16px}#looking .row button{box-shadow:none}#looking .row button:not(.go){background:var(--soft)}
 #log{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#b9c5ff #0000;list-style:none;margin:0;padding:8px 4px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
 #log::before{content:"";margin-top:auto}
 #log li{position:relative;align-self:flex-start;max-width:min(80%,520px);padding:11px 17px;color:var(--ink);border-radius:20px 20px 20px 5px;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
@@ -290,8 +360,10 @@ dialog p{margin-bottom:18px}
  fieldset:not(.mode) legend{float:none;width:100%;margin-bottom:5px}fieldset:not(.mode){gap:6px}fieldset:not(.mode) label{flex:1 0 auto}fieldset span{padding-inline:9px;font-size:15px}.mode span{font-size:17px;padding-inline:4px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}
  #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#skip,#report{order:2}#bar :is(#keep,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
- #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}#ask{font-size:16px}
- #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#skip:not(.sure) span{display:none}#card{gap:10px}
+ #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}
+ #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#play b,#skip:not(.sure) span{display:none}#play{width:44px;padding:5px}body.drawing #starters{display:none}#stage{padding:10px 12px 12px}.tile{padding:10px 6px}.tile i{font-size:32px}#card{gap:10px}
  #waitb{bottom:14px;padding:16px;border-radius:22px}#tip{font-size:16px;margin:6px 0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+/* On a short phone the game needs the room, and the message box has to stay in reach. */
+@media(max-width:560px) and (max-height:700px){body:has(#stage:not([hidden])) :is(#card,#starters,#note:empty){display:none}body:not(.drawing) #stage .key{display:none}body:has(#stage:not([hidden])) #chat{gap:8px;padding-bottom:8px}body:has(#stage:not([hidden])) #log{padding-block:0}}

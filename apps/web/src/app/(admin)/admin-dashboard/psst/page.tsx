@@ -34,7 +34,7 @@ export default function PsstReportsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Psst chat reports</h1>
-        <p className="text-muted-foreground">Each report holds the last 30 messages of one chat and is deleted after 30 days. Nobody here can see who either person was. Three reports from different people block someone automatically until the next day.</p>
+        <p className="text-muted-foreground">Each report holds the last 30 messages and the last drawing of one chat and is deleted after 30 days. Nobody here can see who either person was. Three reports from different people block someone automatically until the next day.</p>
       </div>
       {query.isLoading && <p>Loading reports…</p>}
       {query.isError && <p role="alert">The reports could not be loaded. <Button size="sm" variant="outline" onClick={() => void query.refetch()}>Try again</Button></p>}
@@ -55,6 +55,16 @@ export default function PsstReportsPage() {
                   </li>
                 ))}
               </ul>
+              {report.drawing.length > 0 && (
+                <figure>
+                  <svg viewBox="0 0 1000 560" role="img" aria-label="What they drew together" className="w-full rounded-md border bg-white" fill="none" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">
+                    {report.drawing.map(({ by, points }, index) => (
+                      <path key={index} stroke={by === "reported" ? "#ff4f8b" : "#3350e6"} d={`M${points.slice(0, 2).join(" ")}L${points.join(" ")}`} />
+                    ))}
+                  </svg>
+                  <figcaption className="mt-1 text-sm text-muted-foreground">They drew this together. Pink lines are from the reported person, blue from the reporter.</figcaption>
+                </figure>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="destructive" disabled={decide.isPending || !report.canBlock} onClick={() => decide.mutate({ id: report.id, action: "block" })}>{report.canBlock ? "Block them for today" : "Too late to block"}</Button>
                 <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ id: report.id, action: "close" })}>Delete report</Button>

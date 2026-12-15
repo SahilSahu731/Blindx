@@ -381,6 +381,15 @@ const closeChat = (why, more) => {
   $("log").scrollTop = $("log").scrollHeight;
   $("endh").focus({ preventScroll: true });
 };
+// One sponsor for each search, taking turns. Nothing shows while there are none.
+let turn = Math.floor(Math.random() * SPONSORS.length);
+const drawBacker = () => {
+  const backer = SPONSORS[turn % SPONSORS.length]; $("backer").hidden = !backer;
+  if (!backer) return;
+  turn += 1; $("backer").href = backer.url;
+  const name = document.createElement("b"); name.textContent = backer.name;
+  if (backer.logo) { const img = document.createElement("img"); img.src = backer.logo; img.alt = ""; $("backer").replaceChildren("Supported by", img, name); } else $("backer").replaceChildren("Supported by", name);
+};
 let patience;
 const waiting = () => {
   const who = { woman: "Women", man: "Men", nonbinary: "Non-binary people", any: "Anyone" }[seek.want];
@@ -703,7 +712,7 @@ const ask = async (event, data) => {
 
 const look = async () => {
   save(sessionStorage, "psst.seek", seek);
-  chat = null; show("wait"); waiting(); clock(); globe.start(seek.from, seek.to);
+  chat = null; show("wait"); waiting(); drawBacker(); clock(); globe.start(seek.from, seek.to);
   $("waitb").classList.remove("off"); $("met").hidden = true; $("widen").hidden = true; clearTimeout(patience);
   if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = false; }, 12_000);
   $("waith").focus({ preventScroll: true });
@@ -729,6 +738,8 @@ socket.on("hello", (data) => {
   if (data.chat) openChat(data.chat, false);
   else if (screen === "chat") closeChat("This chat has ended", "The connection dropped for too long.");
   else if (screen === "wait" && !data.waiting && !chat) look();
+  // Refreshed while searching: carry on, rather than meet someone from the home page.
+  else if (screen === "home" && data.waiting) { if (seek) look(); else ask("stop"); }
 });
 socket.on("connect_error", (error) => {
   reveal();

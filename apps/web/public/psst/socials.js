@@ -14,9 +14,41 @@ export const APPS = {
 };
 export const logo = (app) => `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.500" fill="${APPS[app].bg}"/>${APPS[app].art}</svg>`;
 
-/** A username as people type it, tidied. Null when it is a link or something else. Only WhatsApp takes a number. */
-export const username = (value, app) => {
-  const name = String(value).normalize("NFKC").trim().replace(/^@/, "");
-  if (app === "whatsapp") { const digits = name.replace(/[\s().+-]/g, ""); return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null; }
-  return /^[\p{L}\p{M}\p{N}._-]{2,40}$/u.test(name) && !/^[\d._-]{7,}$/.test(name) ? name : null;
+// Where each app keeps its profiles: its sites, and what comes before the username in the address.
+const LINKS = {
+  instagram: [/(^|\.)(instagram\.com|instagr\.am)$/, /^\/(?:_u\/)?([^/]+)/],
+  snapchat: [/(^|\.)snapchat\.com$/, /^\/(?:add\/|@)([^/]+)/],
+  facebook: [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, /^\/(?:people\/[^/]+\/)?([^/]+)/],
+  telegram: [/(^|\.)(t\.me|telegram\.me)$/, /^\/([^/]+)/],
+  x: [/(^|\.)(x\.com|twitter\.com)$/, /^\/([^/]+)/],
+  tiktok: [/(^|\.)tiktok\.com$/, /^\/@([^/]+)/],
+  spotify: [/(^|\.)open\.spotify\.com$/, /^\/(?:intl-\w+\/)?user\/([^/]+)/],
+  reddit: [/(^|\.)reddit\.com$/, /^\/(?:u|user)\/([^/]+)/],
+  whatsapp: [/(^|\.)(wa\.me|whatsapp\.com)$/, /^\/(\+?\d+)/],
 };
+// Pages of those sites that look like a username but aren't one.
+const PAGES = /^(p|s|c|reels?|stories|explore|share|sharer|groups|events|watch|pages|marketplace|story\.php|photo\.php|home|i|search|hashtag|intent|joinchat|accounts|login)$/i;
+const fromLink = (text, app) => {
+  let link;
+  try { link = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`); } catch { return null; }
+  const [site, path] = LINKS[app] ?? [];
+  if (!site?.test(link.hostname.toLowerCase())) return null;
+  // Facebook people without a username, and WhatsApp's longer links.
+  const number = { facebook: link.pathname === "/profile.php" && link.searchParams.get("id"), whatsapp: link.searchParams.get("phone") }[app];
+  if (number) return /^[+ ]?\d{5,20}$/.test(number) ? number.trim() : null;
+  let found;
+  try { found = decodeURIComponent(link.pathname.match(path)?.[1] ?? "").replace(/^@/, ""); } catch { return null; }
+  return found && !PAGES.test(found) && found !== "profile.php" ? found : null;
+};
+
+/** A username, whether it was typed or the whole profile link was pasted. Null when it is neither. Only WhatsApp takes a number. */
+export const username = (value, app) => {
+  const text = String(value).normalize("NFKC").trim();
+  const linked = text.includes("/") ? fromLink(text, app) : undefined;
+  const name = (linked === undefined ? text : linked ?? "").replace(/^@/, "");
+  if (app === "whatsapp") { const digits = name.replace(/[\s().+-]/g, ""); return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null; }
+  // Typed digits are probably a phone number. In a link they are a real account.
+  return /^[\p{L}\p{M}\p{N}._-]{2,40}$/u.test(name) && (linked || !/^[\d._-]{7,}$/.test(name)) ? name : null;
+};
+/** The address of a profile. Discord has none. */
+export const profile = (app, name) => APPS[app].url && APPS[app].url + encodeURIComponent(name.replace("+", ""));

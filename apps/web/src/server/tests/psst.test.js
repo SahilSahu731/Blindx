@@ -27,11 +27,11 @@ test("every conversation starter can really be sent", () => {
   for (const text of Object.values(TAPS).flat()) { assert.equal(scan(text), null, text); assert.ok(!saysMinor(text), text); }
 });
 
-test("usernames are tidied, and links and phone numbers are refused", () => {
+test("usernames are tidied, and other sites and phone numbers are refused", () => {
   assert.equal(username(" @some.one_1 "), "some.one_1");
-  for (const bad of ["", "a", "https://x.com/me", "x.com/me", "+91 98765 43210", "9876543210", "two words", "<b>hi</b>"]) assert.equal(username(bad), null, bad);
+  for (const bad of ["", "a", "https://x.com/me", "x.com/me/you", "+91 98765 43210", "9876543210", "two words", "<b>hi</b>"]) assert.equal(username(bad), null, bad);
   assert.equal(username("+91 98765-43210", "whatsapp"), "+919876543210");
-  for (const bad of ["someone", "12345", "https://wa.me/919876543210", "0987654321"]) assert.equal(username(bad, "whatsapp"), null, bad);
+  for (const bad of ["someone", "12345", "0987654321"]) assert.equal(username(bad, "whatsapp"), null, bad);
   for (const { url } of Object.values(APPS)) if (url) assert.match(url, /^https:/);
 });
 
@@ -86,6 +86,24 @@ live("reactions reach the other person, can change, and go away", async () => {
   assert.equal((await b.ask("react", { n: 999, emoji: "👍" })).code, "OLD");
   await b.ask("leave");
   assert.equal((await b.ask("react", { n, emoji: "👍" })).code, "GONE");
+});
+
+test("a pasted profile link gives its username, and other links give nothing", () => {
+  const good = [
+    ["instagram", "https://www.instagram.com/some.one_1?igsh=abc123==&utm_source=qr", "some.one_1"], ["instagram", "instagram.com/some.one/", "some.one"],
+    ["snapchat", "https://www.snapchat.com/add/me-99?share_id=x", "me-99"], ["snapchat", "https://snapchat.com/@me99", "me99"],
+    ["facebook", "https://m.facebook.com/some.one", "some.one"], ["facebook", "https://www.facebook.com/profile.php?id=100012345678901", "100012345678901"],
+    ["telegram", "t.me/someone", "someone"], ["x", "https://twitter.com/someone?s=21", "someone"], ["tiktok", "https://www.tiktok.com/@some.one?_t=1", "some.one"],
+    ["spotify", "https://open.spotify.com/user/31abcdefg?si=1", "31abcdefg"], ["reddit", "https://www.reddit.com/u/some_one/", "some_one"],
+    ["whatsapp", "https://wa.me/919876543210", "+919876543210"], ["whatsapp", "https://api.whatsapp.com/send?phone=919876543210", "+919876543210"],
+  ];
+  for (const [app, link, name] of good) assert.equal(username(link, app), name, link);
+  const bad = [
+    ["instagram", "https://evil.example/someone"], ["instagram", "https://instagram.com.evil.example/someone"], ["instagram", "https://notinstagram.com/someone"],
+    ["instagram", "https://www.instagram.com/reel/abc"], ["instagram", "https://www.instagram.com/"], ["instagram", "https://x.com/someone"],
+    ["x", "javascript://x.com/%0aalert(1)"], ["tiktok", "https://vm.tiktok.com/ZM123"], ["discord", "https://discord.gg/abc"], ["instagram", "https://instagram.com/%E0%A4%A"],
+  ];
+  for (const [app, link] of bad) assert.equal(username(link, app), null, link);
 });
 
 live("someone asked for their social chooses what to give, and only that is shown", async () => {

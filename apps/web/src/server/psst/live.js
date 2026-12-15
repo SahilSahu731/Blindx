@@ -29,7 +29,7 @@ const key = z.string().regex(/^[\w-]{32}$/);
 const GENDERS = ["woman", "man", "nonbinary"];
 const country = z.string().refine((code) => Object.hasOwn(COUNTRIES, code));
 const app = z.enum(Object.keys(APPS));
-const given = z.array(z.object({ app, name: z.string().max(80) }).strict()).max(Object.keys(APPS).length);
+const given = z.array(z.object({ app, name: z.string().max(400) }).strict()).max(Object.keys(APPS).length);
 const SHAPES = {
   find: z.object({
     mode: z.enum(["date", "friend"]), me: z.enum(GENDERS), want: z.enum([...GENDERS, "any"]),
@@ -53,7 +53,7 @@ const REFUSED = {
   BLOCKED: "You can't join right now. Try again tomorrow.",
   GONE: "They aren't here any more.",
   OLD: "That message is too old to react to.",
-  USERNAME: "Use just the username, no links. WhatsApp needs the full number with country code.",
+  USERNAME: "Use the username or the link to your profile. WhatsApp needs the full number with country code.",
   ASKED: "You've asked a few times already. Give it some time.",
   OPEN: "There's already a question waiting for an answer.",
   CLOSED: "They took the question back.",

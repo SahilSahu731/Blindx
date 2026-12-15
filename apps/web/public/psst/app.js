@@ -3,7 +3,7 @@ import { makeGlobe } from "./globe.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
-import { APPS, logo, username } from "./socials.js";
+import { APPS, logo, profile, username } from "./socials.js";
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,7 +17,9 @@ let seek = load(sessionStorage, "psst.seek", null); // what you asked for: { mod
 let online = 0;
 let knocking = null;
 // Only this browser knows who your friends are. The key is what lets two of them find each other.
-let friends = load(localStorage, "psst.friends", []).filter((friend) => typeof friend?.key === "string" && typeof friend.name === "string");
+let friends = load(localStorage, "psst.friends", []).filter((friend) => typeof friend?.key === "string" && typeof friend.name === "string")
+  // Two windows of one browser can be each other's friend, so each window also remembers the names it knows.
+  .map((friend) => ({ ...friend, ...load(sessionStorage, "psst.names", {})[friend.key] }));
 const present = new Set();
 
 const show = (next) => {
@@ -360,7 +362,8 @@ const drop = () => { chat.swap = null; $("log").querySelector(".swap:not(.done)"
 const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
 
 // Nobody is told the other person's gender. This only repeats who you asked to meet.
-const them = () => (!chat.friend && { woman: "her", man: "him" }[seek?.want]) || "them";
+const they = () => (!chat.friend && { woman: ["She", "her", "her", "wants"], man: ["He", "him", "his", "wants"] }[seek?.want]) || ["They", "them", "their", "want"];
+const them = () => they()[1];
 const askFor = async (want) => {
   showMenu(false); const now = chat; const answer = await ask("swap", { want });
   if (chat !== now || chat.over) return;
@@ -379,7 +382,9 @@ const giveCard = (want) => {
     if (there) there.closest("label").remove();
     else {
       const row = make("label"); const input = make("input"); const number = app === "whatsapp";
-      Object.assign(input, { name: app, maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: number ? "+91 98… your phone number" : `your ${APPS[app].name} username`, inputMode: number ? "tel" : "text", ariaLabel: number ? "Your WhatsApp phone number" : `Your ${APPS[app].name} username` });
+      Object.assign(input, { name: app, maxLength: 400, autocomplete: "off", spellcheck: false, placeholder: number ? "+91 98… your phone number" : `${APPS[app].name} username or link`, inputMode: number ? "tel" : "text", ariaLabel: number ? "Your WhatsApp phone number" : `Your ${APPS[app].name} username or link` });
+      const tidy = () => { const name = input.value.includes("/") && username(input.value, app); if (name) { input.value = name; oops.textContent = ""; } };
+      input.onpaste = () => setTimeout(tidy); input.onchange = tidy;
       input.setAttribute("autocapitalize", "none");
       row.innerHTML = logo(app); row.append(input); names.append(row);
       if (focus) input.focus();
@@ -395,21 +400,21 @@ const giveCard = (want) => {
     event.preventDefault();
     const inputs = [...names.querySelectorAll("input")]; const filled = inputs.filter((input) => input.value.trim());
     const bad = filled.find((input) => !username(input.value, input.name)) ?? (filled.length ? null : inputs[0]);
-    if (bad) { oops.textContent = !filled.length ? "Type at least one first." : bad.name === "whatsapp" ? "Use the full number with country code, like +91." : "Use just the username, no links or numbers."; bad.focus(); $("log").scrollTop = $("log").scrollHeight; return; }
+    if (bad) { oops.textContent = !filled.length ? "Type at least one first." : bad.name === "whatsapp" ? "Use the full number with country code, like +91." : `Type your ${APPS[bad.name].name} username, or paste the link to your profile.`; bad.focus(); $("log").scrollTop = $("log").scrollHeight; return; }
     const now = chat; go.disabled = true;
     const answer = await ask("swapback", { give: filled.map((input) => ({ app: input.name, name: input.value })) });
     go.disabled = false;
     if (chat === now && !chat.over && !answer.ok) oops.textContent = fail(answer);
   };
   form.append(pick, names, oops, choices(go, no));
-  swapCard(`${chat.them} wants your ${want.length ? listed(want) : "social"}`, want.length ? "Give it, pick another, or reject." : "Pick any you want to give, or reject.", form);
+  swapCard(`${they()[0]} ${they()[3]} your ${want.length ? listed(want) : "social"}`, want.length ? "Give it, pick another, or reject." : "Pick any you want to give, or reject.", form);
   go.disabled = true; for (const app of want) toggle(pick.querySelector(`[data-app="${app}"]`));
 };
 const drawSwap = () => {
   const { swap } = chat;
   if (!swap.mine) { giveCard(swap.want); return; }
   const cancel = make("button", "Cancel"); cancel.onclick = () => { ask("unswap"); drop(); };
-  swapCard(`You asked for ${swap.want.length ? `their ${listed(swap.want)}` : "their social"}`, `Waiting for ${chat.them} to choose.`, ...(swap.want.length ? [logos(swap.want)] : []), choices(cancel));
+  swapCard(`You asked for ${swap.want.length ? `${they()[2]} ${listed(swap.want)}` : `${they()[2]} social`}`, `Waiting for ${them()} to choose.`, ...(swap.want.length ? [logos(swap.want)] : []), choices(cancel));
 };
 const showMenu = (open) => {
   $("menu").hidden = !open; $("social").setAttribute("aria-expanded", String(open));
@@ -432,14 +437,16 @@ $("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidd
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
-    const copy = make("button", "Copy"); copy.ariaLabel = `Copy their ${APPS[app].name} username`;
+    const url = profile(app, name);
+    const copy = make("button", "Copy"); copy.ariaLabel = `Copy their ${APPS[app].name}`;
     copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(name); copy.textContent = "Copied"; } catch { getSelection().selectAllChildren(row.querySelector("b")); copy.textContent = "Selected"; }
+      try { await navigator.clipboard.writeText(url || name); copy.textContent = "Copied"; } catch { getSelection().selectAllChildren(row.querySelector("b")); copy.textContent = "Selected"; }
       setTimeout(() => { copy.textContent = "Copy"; }, 1800);
     };
-    row.append(make("b", name), copy);
-    if (APPS[app].url) {
-      const link = make("a", "Open"); link.href = APPS[app].url + encodeURIComponent(name.replace("+", "")); link.target = "_blank"; link.rel = "noopener noreferrer"; link.ariaLabel = `Open their ${APPS[app].name}`;
+    const text = make("b", name); if (url) text.append(make("small", url.replace(/^https:\/\/(www\.)?/, "")));
+    row.append(text, copy);
+    if (url) {
+      const link = make("a", "Open"); link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.ariaLabel = `Open their ${APPS[app].name}`;
       row.append(link);
     }
     // Each one flips over, one after another.
@@ -448,8 +455,8 @@ const drawSwapped = ({ theirs, yours }) => {
   });
   const gave = Object.keys(yours); $("log").querySelector(".swap.done")?.remove();
   const back = make("button", `Ask ${them()} back`, "go"); back.onclick = () => askFor([]);
-  if (rows.length) swapCard(`${chat.them} gave you`, "", ...rows, make("p", "Save this now. It's gone when the chat closes.")).classList.add("done");
-  else swapCard(`You gave your ${listed(gave)}`, `${chat.them} can see it now.`, choices(back)).classList.add("done");
+  if (rows.length) swapCard(`${they()[0]} gave you`, "", ...rows, make("p", "Save this now. It's gone when the chat closes.")).classList.add("done");
+  else swapCard(`You gave your ${listed(gave)}`, `${they()[0]} can see it now.`, choices(back)).classList.add("done");
 };
 /* ---------- talking to the server ---------- */
 const socket = window.io("/psst", { transports: ["websocket"], auth: (give) => give({ token: load(sessionStorage, "psst.token", undefined) }) });
@@ -542,6 +549,7 @@ const drawFriends = () => {
 socket.on("friends", (data) => {
   friends = [{ key: data.key, name: data.name, you: data.you }, ...friends].slice(0, 100);
   save(localStorage, "psst.friends", friends);
+  save(sessionStorage, "psst.names", { ...load(sessionStorage, "psst.names", {}), [data.key]: { name: data.name, you: data.you } });
   if (chat) { chat.friend = data.key; drawKeep(); $("face").classList.add("seen"); }
   note(`You both chose to keep in touch. ${data.name} is in your friends now.`, 8000);
   drawFriends();

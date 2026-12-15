@@ -32,10 +32,15 @@ footer{position:relative;z-index:3;flex:none;background:var(--ink);padding:11px 
 @keyframes sweep{from{background-position:150% 0,0}to{background-position:-50% 0,0}}
 @keyframes giveup{to{opacity:0;visibility:hidden}}
 
-#coffee{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 16px 6px 12px;border-radius:14px;background:#4059e0;color:#fff;box-shadow:none;font-size:15px}
-#coffee:hover{background:#4f69f2;transform:none;box-shadow:none}
+#coffee{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 18px 6px 13px;border-radius:99px;background:var(--sun);font-size:16px;box-shadow:0 3px 0 #151a4559}
+#coffee:hover{background:#ffe267;box-shadow:0 5px 0 #151a4559}
+#coffee:active{box-shadow:0 1px 0 #151a4559}
+#coffee:focus-visible{outline-color:#fff}
 #coffee b{font:inherit}
-#coffee span{font:400 20px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+.cup{flex:none;width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.steam{opacity:.75}
+:is(#coffee,#buy):hover .steam{animation:steam .9s ease-in-out infinite}
+@keyframes steam{0%{translate:0 2px;opacity:0}50%{opacity:1}100%{translate:0 -2px;opacity:0}}
 
 /* Below the first screen. It covers the crowd as it slides up. */
 .first{min-height:100%;padding-bottom:24px}
@@ -56,13 +61,16 @@ footer{position:relative;z-index:3;flex:none;background:var(--ink);padding:11px 
 .faq p{padding:2px 20px 20px;max-width:62ch}
 .gifts{display:grid;grid-template-columns:1fr 1.3fr;gap:14px;text-align:left}
 .gifts>#cup{background:var(--sun)}
-#buy{display:inline-grid;place-items:center;min-height:48px;margin-top:18px;padding:10px 22px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
+#buy{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:18px;padding:10px 22px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 #buy[href]:hover{background:#232a63}#buy:not([href]){opacity:.75}
+#buy .cup{stroke:#fff}#buy .cup path[fill]{fill:#ffffff2e}
+#join{display:inline-grid;place-items:center;min-height:44px;margin-top:14px;padding:8px 18px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;text-decoration:none}
+#join:hover{background:#d8deff}
 #sponsors{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #sponsors li,#sponsors a{display:grid;place-items:center;min-height:92px;border-radius:16px}
 #sponsors li{background:var(--soft);font-weight:700;text-align:center}
 #sponsors .free{background:none;box-shadow:inset 0 0 0 2px #c5ceff;color:#4a5080;font-size:15px;font-weight:600}
-#sponsors a{width:100%;padding:14px;color:var(--ink);text-decoration:none}#sponsors a:hover{background:#d8deff}
+#sponsors a{width:100%;padding:8px;color:var(--ink);text-decoration:none}#sponsors .free a{color:inherit}#sponsors a:hover{background:#d8deff}
 #sponsors img{max-width:100%;max-height:52px}
 .cards :focus-visible,.gifts :focus-visible{outline-color:var(--ground)}
 .bye img{display:block;margin:0 auto 14px}
@@ -444,7 +452,7 @@ dialog p{margin-bottom:18px}
 .pick button{text-align:left;background:var(--soft)}
 
 @media(max-width:560px){
- header{padding:8px 14px;gap:10px}h1{font-size:36px;gap:7px}h1 img{width:34px}#coffee{width:44px;padding:0}#coffee b{display:none}main{padding-inline:14px}#about{margin-inline:-14px;padding-inline:14px}footer{font-size:12.5px;padding:9px 14px}
+ header{padding:8px 14px;gap:10px}h1{font-size:36px;gap:7px}h1 img{width:34px}#coffee{width:46px;min-height:46px;padding:0}#coffee b{display:none}main{padding-inline:14px}#about{margin-inline:-14px;padding-inline:14px}footer{font-size:12.5px;padding:9px 14px}
  .panel{margin-top:12px;padding:14px;gap:11px;border-radius:20px}h2{font-size:32px}
  fieldset:not(.mode) legend{float:none;width:100%;margin-bottom:5px}fieldset:not(.mode){gap:6px}fieldset:not(.mode) label{flex:1 0 auto}fieldset span{padding-inline:9px;font-size:15px}.mode span{font-size:17px;padding-inline:4px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}

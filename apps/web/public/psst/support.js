@@ -1,8 +1,12 @@
-// Change these two and the page does the rest.
+// Your Buy Me a Coffee page. Empty shows "Coming soon".
+export const COFFEE = "https://buymeacoffee.com/sahil_sahu";
 
-// Your Buy Me a Coffee page, like "https://buymeacoffee.com/yourname". Empty shows "coming soon".
-export const COFFEE = "";
+// Where "Become a sponsor" goes. It can also be an email: "mailto:hello@yoursite.com"
+export const JOIN = COFFEE;
 
-// People and companies who support Psst. Put their logo in this folder, for example:
-// { name: "Acme", url: "https://acme.com", logo: "/psst/sponsor-acme.svg" }
-export const SPONSORS = [];
+// Your sponsors, shown in this order. To add one:
+// 1. Put their logo in this folder (public/psst), as an svg or png.
+// 2. Copy the line below inside the [ ], take away the two slashes, and change the three parts.
+export const SPONSORS = [
+  // { name: "Acme", url: "https://acme.com", logo: "/psst/sponsor-acme.svg" },
+];

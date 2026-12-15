@@ -5,7 +5,7 @@ import { record, shrink, upload } from "./media.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
-import { COFFEE, SPONSORS } from "./support.js";
+import { COFFEE, JOIN, SPONSORS } from "./support.js";
 import { APPS, logo, profile, username } from "./socials.js";
 
 const $ = (id) => document.getElementById(id);
@@ -912,13 +912,14 @@ $("totop").onclick = () => $("home").scrollTo({ top: 0, behavior: calm.matches ?
 // The people in the crowd can be poked, so the page passes its wheel and taps along.
 $("crowd").addEventListener("wheel", (event) => { $("home").scrollTop += event.deltaY; }, { passive: true });
 $("home").onclick = (event) => { if (event.target.matches("#home,.first")) document.elementsFromPoint(event.clientX, event.clientY).map((one) => one.closest("#crowd>div")).find(Boolean)?.click(); };
-if (COFFEE) $("buy").href = COFFEE; else { $("buy").textContent = "Coming soon"; $("buy").ariaDisabled = "true"; }
+if (COFFEE) $("buy").href = COFFEE; else { $("buy").lastElementChild.textContent = "Coming soon"; $("buy").ariaDisabled = "true"; }
+if (JOIN) $("join").href = JOIN; else $("join").hidden = true;
 if (SPONSORS.length) $("sponp").textContent = "Thank you for keeping Psst free.";
 $("sponsors").append(...SPONSORS.map(({ name, url, logo: src }) => {
   const li = document.createElement("li"); const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "sponsored noopener noreferrer";
   if (src) { const img = document.createElement("img"); img.src = src; img.alt = name; img.loading = "lazy"; link.append(img); } else link.textContent = name;
   li.append(link); return li;
-}), ...Array.from({ length: Math.max(0, 3 - SPONSORS.length) }, () => { const li = document.createElement("li"); li.className = "free"; li.textContent = "Your logo"; return li; }));
+}), ...Array.from({ length: Math.max(0, 3 - SPONSORS.length) }, () => { const li = document.createElement("li"); li.className = "free"; const spot = document.createElement(JOIN ? "a" : "span"); spot.textContent = "Your logo"; if (JOIN) { spot.href = JOIN; spot.target = "_blank"; spot.rel = "noopener noreferrer"; spot.ariaLabel = "Put your logo here"; } li.append(spot); return li; }));
 $("say").onsubmit = (event) => {
   event.preventDefault();
   const text = $("text").value.trim();

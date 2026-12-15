@@ -288,8 +288,7 @@ const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
   chat.over = true; chat.away = false; status();
-  if ($("trade").open) $("trade").close();
-  if (chat.swap) drop();
+  drop();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
@@ -357,53 +356,68 @@ const swapCard = (title, text, ...rest) => {
   if (!calm.matches) card.animate([{ opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1 }], { duration: 320, easing: "cubic-bezier(.2,1.4,.4,1)" });
   return card;
 };
-const drop = () => { chat.swap = null; $("log").querySelector(".swap:not(.done)")?.remove(); if ($("trade").open) $("trade").close(); };
+const drop = () => { chat.swap = null; $("log").querySelector(".swap:not(.done)")?.remove(); };
 const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
 
-/** The same window asks for theirs, or picks which of yours to give. */
-let giving = false;
-const drawNames = () => {
-  const typed = Object.fromEntries([...$("names").querySelectorAll("input")].map((input) => [input.name, input.value]));
-  const picked = [...$("apps").children].filter((button) => button.ariaPressed === "true").map((button) => button.dataset.app);
-  $("names").replaceChildren(...picked.map((app) => {
-    const row = make("label"); const input = make("input");
-    Object.assign(input, { name: app, value: typed[app] ?? "", maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: `your ${APPS[app].name} username`, ariaLabel: `Your ${APPS[app].name} username` });
-    input.setAttribute("autocapitalize", "none");
-    row.innerHTML = logo(app); row.append(input); return row;
-  }));
-  $("minep").hidden = giving || !picked.length; $("dotrade").disabled = !picked.length; $("tradee").textContent = "";
-  return picked;
-};
-const openTrade = (answering) => {
-  giving = answering; const asked = answering ? chat.swap.want : [];
-  $("tradeh").textContent = answering ? "What will you give?" : "Swap socials";
-  $("tradep").textContent = answering ? `${chat.them} asked for ${listed(asked)}. Give any of these, or something else.` : `Ask for anything. ${chat.them} picks what to give.`;
-  $("minep").textContent = "Add yours too? They see it only if they give you something. You can leave these empty.";
-  $("dotrade").textContent = answering ? "Swap now" : "Ask";
-  $("names").replaceChildren();
-  // What they asked for comes first.
-  $("apps").replaceChildren(...[...asked, ...Object.keys(APPS).filter((app) => !asked.includes(app))].map((app) => {
-    const button = make("button"); button.dataset.app = app; button.ariaPressed = "false"; button.classList.toggle("asked", asked.includes(app));
-    button.innerHTML = `${logo(app)}<span>${APPS[app].name}</span>`;
-    button.onclick = () => {
-      button.ariaPressed = String(button.ariaPressed !== "true"); drawNames();
-      if (giving && button.ariaPressed === "true") $("names").querySelector(`[name="${app}"]`).focus();
-    };
-    return button;
-  }));
-  drawNames(); $("trade").showModal();
+/** One card asks for theirs or gives yours. Tapping the icons under their name adds and removes lines. */
+const swapForm = (apps) => {
+  const giving = Boolean(chat.swap);
+  const form = make("form"); form.noValidate = true;
+  const names = make("div", "", "names"); const oops = make("p", "", "oops"); oops.role = "alert";
+  const go = make("button", giving ? "Give" : "Ask", "go"); go.type = "submit";
+  const no = make("button", giving ? "Not now" : "Cancel");
+  const toggle = (app) => {
+    const there = names.querySelector(`[name="${app}"]`); oops.textContent = "";
+    if (there) there.closest("label").remove();
+    else {
+      const row = make("label"); const input = make("input");
+      Object.assign(input, { name: app, maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: `your ${APPS[app].name}${giving ? "" : " (optional)"}`, ariaLabel: `Your ${APPS[app].name} username` });
+      input.setAttribute("autocapitalize", "none");
+      row.innerHTML = logo(app); row.append(input); names.append(row);
+    }
+    const picked = [...names.querySelectorAll("input")].map((input) => input.name);
+    if (!giving) { if (picked.length) card.querySelector("strong").textContent = `Ask for their ${listed(picked)}?`; else drop(); }
+    go.disabled = !picked.length;
+    $("log").scrollTop = $("log").scrollHeight;
+  };
+  no.onclick = () => { if (giving) ask("swapback", { give: [] }); drop(); };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const inputs = [...names.querySelectorAll("input")]; const filled = inputs.filter((input) => input.value.trim());
+    const bad = filled.find((input) => !username(input.value)) ?? (giving && !filled.length ? inputs[0] : null);
+    if (bad) { oops.textContent = filled.length ? "Use just the username. No links or phone numbers." : "Type at least one username first."; bad.focus(); return; }
+    const give = filled.map((input) => ({ app: input.name, name: input.value })); const want = inputs.map((input) => input.name); const now = chat;
+    go.disabled = true;
+    const answer = giving ? await ask("swapback", { give }) : await ask("swap", { want, give });
+    go.disabled = false;
+    if (chat !== now || chat.over) return;
+    if (!answer.ok) { oops.textContent = fail(answer); return; }
+    if (!giving) { chat.swap = { mine: true, want }; drawSwap(); }
+  };
+  form.append(names, oops, choices(go, no));
+  const offers = chat.swap?.offers ?? [];
+  const card = giving
+    ? swapCard(`${chat.them} asked for your ${listed(apps)}`, `Give only what you want.${offers.length ? ` You'll get their ${listed(offers)} back.` : ""}`, form)
+    : swapCard("", "Add yours and they see it only if they give you theirs.", form);
+  card.toggle = toggle; apps.forEach(toggle);
+  return card;
 };
 const drawSwap = () => {
   const { swap } = chat;
-  if (swap.mine) {
-    const cancel = make("button", "Cancel"); cancel.onclick = () => { ask("unswap"); drop(); };
-    swapCard("You asked to swap socials", `Waiting for ${chat.them} to choose.`, logos(swap.want), choices(cancel));
-    return;
-  }
-  const yes = make("button", "Choose what to give", "go"); yes.onclick = () => openTrade(true);
-  const no = make("button", "Not now"); no.onclick = () => { ask("swapback", { give: [] }); drop(); };
-  swapCard(`${chat.them} wants to swap socials`, swap.offers.length ? `You'll get their ${listed(swap.offers)} at the same moment.` : "They haven't offered theirs.", logos(swap.want), choices(yes, no));
+  if (!swap.mine) { swapForm(swap.want); return; }
+  const cancel = make("button", "Cancel"); cancel.onclick = () => { ask("unswap"); drop(); };
+  swapCard(`You asked for their ${listed(swap.want)}`, `Waiting for ${chat.them} to choose.`, logos(swap.want), choices(cancel));
 };
+$("apps").append(...Object.keys(APPS).map((app) => {
+  const button = make("button"); button.innerHTML = logo(app); button.dataset.tip = APPS[app].name; button.ariaLabel = `Ask for their ${APPS[app].name}`;
+  button.onclick = () => {
+    if (!chat || chat.over) return;
+    if (chat.swap?.mine) { note(`${chat.them} hasn't answered yet.`, 4000); return; }
+    const card = $("log").querySelector(".swap:not(.done)");
+    if (card) card.toggle(app); else swapForm([app]);
+  };
+  return button;
+}));
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
@@ -425,26 +439,6 @@ const drawSwapped = ({ theirs, yours }) => {
   swapCard(rows.length ? `${chat.them} gave you` : "Sent!", rows.length ? "" : `${chat.them} didn't offer theirs. You can ask for it.`, ...rows,
     make("p", `${gave.length ? `You gave your ${listed(gave)}. ` : ""}${rows.length ? "Save this now. It's gone when the chat closes." : ""}`)).classList.add("done");
 };
-$("swap").onclick = () => {
-  if (!chat.swap) { openTrade(false); return; }
-  if (chat.swap.mine) note(`${chat.them} hasn't answered your swap yet.`, 4000); else openTrade(true);
-};
-$("mine").onsubmit = async (event) => {
-  event.preventDefault();
-  const inputs = [...$("names").querySelectorAll("input")];
-  const bad = inputs.find((input) => (giving || input.value.trim()) && !username(input.value));
-  if (bad) { $("tradee").textContent = bad.value.trim() ? "Use just the username. No links or phone numbers." : `Type your ${APPS[bad.name].name} username, or tap it again to take it off.`; bad.focus(); return; }
-  const give = inputs.filter((input) => input.value.trim()).map((input) => ({ app: input.name, name: input.value }));
-  const want = inputs.map((input) => input.name); const now = chat;
-  $("dotrade").disabled = true;
-  const answer = giving ? await ask("swapback", { give }) : await ask("swap", { want, give });
-  $("dotrade").disabled = false;
-  if (chat !== now || chat.over) return;
-  if (!answer.ok) { $("tradee").textContent = fail(answer); return; }
-  if (!giving) { chat.swap = { mine: true, want, offers: [] }; drawSwap(); }
-  $("trade").close();
-};
-
 /* ---------- talking to the server ---------- */
 const socket = window.io("/psst", { transports: ["websocket"], auth: (give) => give({ token: load(sessionStorage, "psst.token", undefined) }) });
 const ask = async (event, data) => {
@@ -489,13 +483,12 @@ let typing;
 socket.on("question", (data) => {
   if (!chat || chat.over) return;
   $("ask").textContent = data.text;
-  if (!calm.matches) $("card").animate([{ transform: "rotateX(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "ease-out" });
+  if (!calm.matches) $("ask").animate([{ transform: "rotateX(80deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300, easing: "ease-out" });
   if (!data.mine) note(`${chat.them} picked a new question.`, 4000);
 });
 socket.on("swap", (data) => {
   if (!chat || chat.over) return;
-  if ($("trade").open) $("trade").close();
-  chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} wants to swap`);
+  chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} asked for your socials`);
 });
 socket.on("unswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} took the swap back.`, 4000); } });
 socket.on("noswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} would rather not right now.`, 5000); } });

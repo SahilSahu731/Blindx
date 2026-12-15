@@ -155,7 +155,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #bar button.sure,#bar button.sure:hover{background:#ffdbe2;color:#8c1230}
 #bar #leave.sure{background:#ffdbe2;color:#8c1230}
 #bar .sure svg{display:none}
-#card{display:flex;align-items:center;gap:6px;min-height:46px;padding:2px 12px 2px 18px;border-top:1px solid #ffffff26}
+#card{position:relative;z-index:5;display:flex;align-items:center;gap:12px;min-height:46px;padding:2px 12px 2px 18px;border-top:1px solid #ffffff26}
 #ask{flex:1;padding:8px 0;font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
 #ask2{color:#fff;flex:none;display:grid;place-items:center;width:44px;min-height:44px;padding:0;background:none;box-shadow:none;opacity:.8}
 #ask2:hover{transform:none;opacity:1;box-shadow:none}
@@ -200,25 +200,21 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #log .swap .go{background:var(--sun)}
 #log .swap button:hover,.handle a:hover{background:#d8deff;transform:none}
 #log .swap .go:hover{background:#ffe267}
-#log .swap :focus-visible,#trade :focus-visible{outline-color:var(--ground)}
+#log .swap :focus-visible{outline-color:var(--ground)}
 .handle{display:flex;align-items:center;gap:8px;margin-top:10px;padding:6px 6px 6px 10px;border-radius:16px;background:#f4f6ff;text-align:left}
 .handle b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:17px;user-select:all}
 #log .handle button,.handle a{display:grid;place-items:center;padding:8px 12px;color:var(--ink);text-decoration:none}
-#apps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0 12px}
-#apps button{display:grid;justify-items:center;gap:6px;min-width:0;padding:10px 2px 8px;border-radius:16px;background:var(--soft);box-shadow:none;font-size:13px}
-#apps button:hover{background:#d8deff;transform:none}
-#apps button:active{scale:.94;transform:none}
-#apps button.asked{box-shadow:inset 0 0 0 2px #9fadff}
-#apps button[aria-pressed=true]{background:var(--ink);color:#fff}
-#names{display:grid;gap:8px}
-#names label{display:flex;align-items:center;gap:10px}
-#names input{flex:1;min-width:0;min-height:46px;padding:6px 14px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:500 16px/1.2 var(--ui)}
-#trade p{margin:8px 0}
-#trade #minep{font-size:15px}
-#tradee{color:#a3123a;font-weight:700}#tradee:empty{display:none}
-#trade .row{margin-top:14px}
-#trade .row button{border-radius:14px;box-shadow:none}#trade .row button:hover{transform:none;box-shadow:none}#trade .row button:not(.go){background:var(--soft)}
-#bar #swap svg{width:24px;height:24px}
+/* Their socials, right under their name, with the question beside them. */
+#apps{flex:none;display:flex;gap:2px;margin-left:-4px}
+#apps button{position:relative;display:grid;place-items:center;width:34px;min-height:44px;padding:0;background:none;box-shadow:none}
+#apps .logo{width:27px;height:27px;border-radius:8px;box-shadow:0 2px 7px #10195a59;transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
+#apps button:hover{transform:none}
+#apps button:hover .logo{transform:translateY(-2px) scale(1.14)}
+#apps button:active .logo{transform:scale(.9)}
+#log .names{display:grid;gap:8px;margin-top:12px}
+#log .names label{display:flex;align-items:center;gap:10px}
+#log .names input{flex:1;min-width:0;min-height:44px;padding:6px 14px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:500 16px/1.2 var(--ui)}
+#log .swap .oops{color:#a3123a;font-weight:700}#log .oops:empty{display:none}
 #note{flex:none;min-height:24px;text-align:center;font-weight:700}
 #starters{flex:none;display:flex;align-items:center;gap:2px;margin:-4px 0 -8px -8px}
 #starters svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -279,9 +275,9 @@ dialog p{margin-bottom:18px}
  .panel{margin-top:12px;padding:14px;gap:11px;border-radius:20px}h2{font-size:32px}
  fieldset:not(.mode) legend{float:none;width:100%;margin-bottom:5px}fieldset:not(.mode){gap:6px}fieldset:not(.mode) label{flex:1 0 auto}fieldset span{padding-inline:9px;font-size:15px}.mode span{font-size:17px;padding-inline:4px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}
- #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#swap,#skip,#report{order:2}#bar :is(#keep,#swap,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
+ #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#skip,#report{order:2}#bar :is(#keep,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
  #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}#ask{font-size:16px}
- #apps{grid-template-columns:repeat(4,1fr)}#apps button{font-size:12px}
+ #card{flex-wrap:wrap;row-gap:0}#apps{flex:1 0 100%;justify-content:space-between;gap:0;margin:0}#apps button{flex:0 1 32px;width:auto}
  #waitb{bottom:14px;padding:16px;border-radius:22px}#tip{font-size:16px;margin:6px 0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

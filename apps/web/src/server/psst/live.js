@@ -47,7 +47,7 @@ const SHAPES = {
 
 const REFUSED = {
   ABUSE: "That one wasn't sent. Keep it kind.",
-  PRIVATE: "That one wasn't sent. No links, numbers or handles here. Use Swap socials at the top instead.",
+  PRIVATE: "That one wasn't sent. No links, numbers or handles here. Tap a social icon at the top instead.",
   SLOW: "Slow down a little.",
   ADULTS: "This place is only for people 18 and over, so this chat has ended.",
   BLOCKED: "You can't join right now. Try again tomorrow.",

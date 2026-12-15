@@ -204,13 +204,25 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 .handle{display:flex;align-items:center;gap:8px;margin-top:10px;padding:6px 6px 6px 10px;border-radius:16px;background:#f4f6ff;text-align:left}
 .handle b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:17px;user-select:all}
 #log .handle button,.handle a{display:grid;place-items:center;padding:8px 12px;color:var(--ink);text-decoration:none}
-/* Their socials, right under their name, with the question beside them. */
-#apps{flex:none;display:flex;gap:2px;margin-left:-4px}
-#apps button{position:relative;display:grid;place-items:center;width:34px;min-height:44px;padding:0;background:none;box-shadow:none}
-#apps .logo{width:27px;height:27px;border-radius:8px;box-shadow:0 2px 7px #10195a59;transition:transform .2s cubic-bezier(.2,1.6,.4,1)}
-#apps button:hover{transform:none}
-#apps button:hover .logo{transform:translateY(-2px) scale(1.14)}
-#apps button:active .logo{transform:scale(.9)}
+/* One button under their name, made of four tiny logos. */
+#social{flex:none;display:flex;align-items:center;gap:9px;min-height:44px;margin:8px 0 8px -6px;padding:5px 15px 5px 8px;border-radius:14px;background:#4059e0;color:#fff;box-shadow:none;font-size:15px;white-space:nowrap}
+#social:hover,#social[aria-expanded=true]{background:#4f69f2;transform:none;box-shadow:none}
+#social:active{scale:.95;transform:none;box-shadow:none}
+#four{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:3px;border-radius:9px;background:#fff}
+#four .logo{width:13px;height:13px}
+#menu{position:absolute;left:12px;top:calc(100% - 2px);z-index:8;width:min(360px,calc(100% - 24px));padding:14px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #0c134b8c;transform-origin:60px 0}
+#menup{margin:0 0 10px;font-size:15px;font-weight:700;text-align:center}
+#apps{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#apps button{display:grid;justify-items:center;gap:5px;min-width:0;min-height:64px;padding:8px 0;border-radius:14px;background:none;box-shadow:none;font-size:11.5px;font-weight:600}
+#apps button:hover{background:var(--soft);transform:none}
+#apps button:active{scale:.92;transform:none}
+#askany{width:100%;min-height:46px;margin-top:10px;border-radius:14px;box-shadow:none}
+#askany:hover{background:#ffe267;transform:none;box-shadow:none}
+#menu :focus-visible{outline-color:var(--ground)}
+#log .pick{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 0 0}
+#log .pick button{display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:14px;background:none}
+#log .pick button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2.5px var(--ground)}
+#log .pick .logo{width:30px;height:30px}
 #log .names{display:grid;gap:8px;margin-top:12px}
 #log .names label{display:flex;align-items:center;gap:10px}
 #log .names input{flex:1;min-width:0;min-height:44px;padding:6px 14px;border:0;border-radius:12px;background:var(--soft);color:var(--ink);font:500 16px/1.2 var(--ui)}
@@ -277,7 +289,7 @@ dialog p{margin-bottom:18px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}
  #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#skip,#report{order:2}#bar :is(#keep,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
  #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}#ask{font-size:16px}
- #card{flex-wrap:wrap;row-gap:0}#apps{flex:1 0 100%;justify-content:space-between;gap:0;margin:0}#apps button{flex:0 1 32px;width:auto}
+ #social{flex-direction:column;gap:3px;margin:6px 0 6px -4px;padding:6px 9px;font-size:12px}#card{gap:10px}
  #waitb{bottom:14px;padding:16px;border-radius:22px}#tip{font-size:16px;margin:6px 0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

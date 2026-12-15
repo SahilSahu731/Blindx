@@ -45,7 +45,8 @@ The server is `src/server/psst`, on its own anonymous socket.io namespace. Peopl
 chats and blocks live in memory, so run **one process only**, and a restart ends every chat.
 Messages are never logged or saved, except that a report stores the last 30 for reviewers at
 `/admin-dashboard/psst` for 30 days. Blocks use a hash of the address with a key that changes
-daily. Links and contact details are refused until both people keep each other. The 18+ check
+daily. Links and contact details are refused in messages until both people keep each other. "Get social"
+asks for a username; the other person picks what to give or rejects, and usernames are never saved or reported. The 18+ check
 is only what people say about themselves.
 
 ## You too? (anonymous thought pile)

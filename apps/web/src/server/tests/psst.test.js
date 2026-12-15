@@ -30,6 +30,8 @@ test("every conversation starter can really be sent", () => {
 test("usernames are tidied, and links and phone numbers are refused", () => {
   assert.equal(username(" @some.one_1 "), "some.one_1");
   for (const bad of ["", "a", "https://x.com/me", "x.com/me", "+91 98765 43210", "9876543210", "two words", "<b>hi</b>"]) assert.equal(username(bad), null, bad);
+  assert.equal(username("+91 98765-43210", "whatsapp"), "+919876543210");
+  for (const bad of ["someone", "12345", "https://wa.me/919876543210", "0987654321"]) assert.equal(username(bad, "whatsapp"), null, bad);
   for (const { url } of Object.values(APPS)) if (url) assert.match(url, /^https:/);
 });
 
@@ -86,35 +88,38 @@ live("reactions reach the other person, can change, and go away", async () => {
   assert.equal((await b.ask("react", { n, emoji: "👍" })).code, "GONE");
 });
 
-live("a swap shows nothing until both sides give, and then shows both at once", async () => {
+live("someone asked for their social chooses what to give, and only that is shown", async () => {
   const [a, b] = await pair();
-  assert.equal((await a.ask("swap", { want: ["instagram"], give: [{ app: "discord", name: "https://evil.example" }] })).code, "USERNAME");
-  assert.equal((await a.ask("swap", { want: ["myspace"], give: [] })).code, "INVALID");
-  assert.ok((await a.ask("swap", { want: ["instagram", "snapchat"], give: [{ app: "discord", name: "@secret.koala" }] })).ok);
-  const seen = await b.on("swap");
-  assert.deepEqual(seen, { want: ["instagram", "snapchat"], offers: ["discord"] });
+  assert.equal((await a.ask("swap", { want: ["myspace"] })).code, "INVALID");
+  assert.ok((await a.ask("swap", { want: ["instagram"] })).ok);
+  assert.deepEqual(await b.on("swap"), { want: ["instagram"] });
   assert.equal((await a.ask("swapback", { give: [{ app: "x", name: "me_myself" }] })).code, "CLOSED");
-  assert.equal((await b.ask("swap", { want: ["x"], give: [] })).code, "OPEN");
-  // Reloading before answering doesn't give the username away either.
+  assert.equal((await b.ask("swap", { want: [] })).code, "OPEN");
+  // Still there after a reload.
   b.socket.disconnect();
   const again = await visitor("10.9.9.8", { token: b.hello.token });
-  assert.deepEqual(again.hello.chat.swap, { mine: false, want: ["instagram", "snapchat"], offers: ["discord"] });
-  assert.ok(!JSON.stringify(again.hello).includes("secret.koala"));
+  assert.deepEqual(again.hello.chat.swap, { mine: false, want: ["instagram"] });
+  assert.equal((await again.ask("swapback", { give: [{ app: "spotify", name: "https://evil.example" }] })).code, "USERNAME");
   // They give something else than what was asked: their choice.
-  assert.ok((await again.ask("swapback", { give: [{ app: "spotify", name: "otter" }] })).ok);
-  assert.deepEqual(await a.on("swapped"), { theirs: { spotify: "otter" }, yours: { discord: "secret.koala" } });
-  assert.deepEqual(await again.on("swapped"), { theirs: { discord: "secret.koala" }, yours: { spotify: "otter" } });
-  assert.equal((await again.ask("swapback", { give: [] })).code, "CLOSED");
+  assert.ok((await again.ask("swapback", { give: [{ app: "spotify", name: "@secret.koala" }] })).ok);
+  assert.deepEqual(await a.on("swapped"), { theirs: { spotify: "secret.koala" }, yours: {} });
+  assert.deepEqual(await again.on("swapped"), { theirs: {}, yours: { spotify: "secret.koala" } });
+  // Asking back, for anything.
+  assert.ok((await again.ask("swap", { want: [] })).ok);
+  assert.deepEqual(await a.on("swap"), { want: [] });
+  assert.ok((await a.ask("swapback", { give: [{ app: "whatsapp", name: "+91 98765 43210" }] })).ok);
+  assert.deepEqual(await again.on("swapped"), { theirs: { whatsapp: "+919876543210" }, yours: { spotify: "secret.koala" } });
   // A report keeps the messages, never the usernames.
   await a.ask("say", { text: "hello there" });
   assert.ok((await again.ask("report", { reason: "other" })).ok);
-  assert.ok(!JSON.stringify(await PsstReport.find().lean()).includes("secret.koala"));
-  assert.equal((await a.ask("swap", { want: ["x"], give: [] })).code, "GONE");
+  const saved = JSON.stringify(await PsstReport.find().lean());
+  assert.ok(!saved.includes("secret.koala") && !saved.includes("9876543210"));
+  assert.equal((await a.ask("swap", { want: ["x"] })).code, "GONE");
 });
 
-live("a swap can be refused or taken back, and nobody can keep asking", async () => {
+live("a question for socials can be rejected or taken back, and nobody can keep asking", async () => {
   const [a, b] = await pair();
-  const want = { want: ["x"], give: [{ app: "x", name: "hidden_one" }] };
+  const want = { want: ["x"] };
   await a.ask("swap", want); await b.on("swap");
   assert.ok((await b.ask("swapback", { give: [] })).ok);
   await a.on("noswap");
@@ -123,7 +128,6 @@ live("a swap can be refused or taken back, and nobody can keep asking", async ()
   assert.equal((await b.ask("swapback", { give: [{ app: "x", name: "other_one" }] })).code, "CLOSED");
   for (let i = 0; i < 2; i += 1) { await a.ask("swap", want); await a.ask("unswap"); }
   assert.equal((await a.ask("swap", want)).code, "ASKED");
-  assert.equal(b.inbox.swapped, undefined);
 });
 
 before(async () => {

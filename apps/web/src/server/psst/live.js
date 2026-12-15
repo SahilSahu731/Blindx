@@ -37,7 +37,7 @@ const SHAPES = {
   }).strict(),
   say: z.object({ text: z.string().max(2000) }).strict(),
   react: z.object({ n: z.number().int().positive(), emoji: z.enum(REACTIONS).nullable() }).strict(),
-  swap: z.object({ want: z.array(app).min(1).max(Object.keys(APPS).length), give: given }).strict(),
+  swap: z.object({ want: z.array(app).max(Object.keys(APPS).length) }).strict(),
   swapback: z.object({ give: given }).strict(),
   report: z.object({ reason: z.enum(REASONS) }).strict(),
   friends: z.object({ keys: z.array(key).max(100) }).strict(),
@@ -47,16 +47,16 @@ const SHAPES = {
 
 const REFUSED = {
   ABUSE: "That one wasn't sent. Keep it kind.",
-  PRIVATE: "That one wasn't sent. No links, numbers or handles here. Tap a social icon at the top instead.",
+  PRIVATE: "That one wasn't sent. No links, numbers or handles here. Use Get social at the top instead.",
   SLOW: "Slow down a little.",
   ADULTS: "This place is only for people 18 and over, so this chat has ended.",
   BLOCKED: "You can't join right now. Try again tomorrow.",
   GONE: "They aren't here any more.",
   OLD: "That message is too old to react to.",
-  USERNAME: "Use just the username. No links or phone numbers.",
+  USERNAME: "Use just the username, no links. WhatsApp needs the full number with country code.",
   ASKED: "You've asked a few times already. Give it some time.",
-  OPEN: "There's already a swap waiting for an answer.",
-  CLOSED: "That swap isn't open any more.",
+  OPEN: "There's already a question waiting for an answer.",
+  CLOSED: "They took the question back.",
   INVALID: "That request didn't look right.",
   FAILED: "Something broke on our side. Try again.",
 };
@@ -95,14 +95,14 @@ const view = (person) => {
     country: chat.friend ? null : chat.countries.get(them), mode: chat.mode, question: chat.question, age: Date.now() - chat.began,
     friend: chat.friend, kept: chat.keep.has(person),
     said: chat.log.map(({ by, n, text, marks }) => ({ n, text, mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
-    swap: chat.swap && { mine: chat.swap.by === person, want: chat.swap.want, offers: Object.keys(chat.swap.give) },
+    swap: chat.swap && { mine: chat.swap.by === person, want: chat.swap.want },
     swapped: chat.given && { theirs: chat.given.get(them), yours: chat.given.get(person) },
   };
 };
 
 // Usernames stay out of the log, so a report never includes them. They go when the chat does.
 const usernames = (give) => Object.fromEntries(give.map(({ app: each, name: raw }) => {
-  const name = username(raw);
+  const name = username(raw, each);
   if (!name || scan(name) === "ABUSE") throw new Refusal("USERNAME");
   return [each, name];
 }));
@@ -210,15 +210,14 @@ const ACTIONS = {
     if (emoji) line.marks.set(person, emoji); else line.marks.delete(person);
     send(other(person), "reacted", { n, emoji });
   },
-  // One asks and may offer their own. Nothing is shown until the other gives something too.
-  swap(person, { want, give }) {
+  // Ask for some of their socials, or for any when nothing is picked.
+  swap(person, { want }) {
     const { chat } = person;
     if (!chat) throw new Refusal("GONE");
     if (chat.swap) throw new Refusal("OPEN");
-    const mine = usernames(give);
     if (tooMany(person, "swap", 4, 5 * MINUTE)) throw new Refusal("ASKED");
-    chat.swap = { by: person, want: [...new Set(want)], give: mine };
-    send(other(person), "swap", { want: chat.swap.want, offers: Object.keys(mine) });
+    chat.swap = { by: person, want: [...new Set(want)] };
+    send(other(person), "swap", { want: chat.swap.want });
   },
   // Giving nothing is a no.
   swapback(person, { give }) {
@@ -226,11 +225,11 @@ const ACTIONS = {
     if (!chat) throw new Refusal("GONE");
     if (!chat.swap || chat.swap.by === person) throw new Refusal("CLOSED");
     const yours = usernames(give);
-    const asker = chat.swap.by; const theirs = chat.swap.give;
+    const asker = chat.swap.by;
     chat.swap = null;
     if (!give.length) { send(asker, "noswap"); return; }
     const before = (one) => chat.given?.get(one) ?? {};
-    chat.given = new Map([[person, { ...before(person), ...yours }], [asker, { ...before(asker), ...theirs }]]);
+    chat.given = new Map([[person, { ...before(person), ...yours }], [asker, before(asker)]]);
     for (const one of chat.people) send(one, "swapped", { theirs: chat.given.get(other(one)), yours: chat.given.get(one) });
   },
   unswap(person) {

@@ -13,7 +13,7 @@ const save = (store, key, value) => { try { store.setItem(key, JSON.stringify(va
 
 let screen = "home"; // home, wait, chat
 let chat = null; // { you, them, friend, kept, over }
-let seek = null; // what you asked for: { mode, me, want, from, to }
+let seek = load(sessionStorage, "psst.seek", null); // what you asked for: { mode, me, want, from, to }. This tab keeps it through a reload.
 let online = 0;
 let knocking = null;
 // Only this browser knows who your friends are. The key is what lets two of them find each other.
@@ -288,7 +288,7 @@ const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
   chat.over = true; chat.away = false; status();
-  drop();
+  drop(); showMenu(false);
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
@@ -359,65 +359,76 @@ const swapCard = (title, text, ...rest) => {
 const drop = () => { chat.swap = null; $("log").querySelector(".swap:not(.done)")?.remove(); };
 const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
 
-/** One card asks for theirs or gives yours. Tapping the icons under their name adds and removes lines. */
-const swapForm = (apps) => {
-  const giving = Boolean(chat.swap);
+// Nobody is told the other person's gender. This only repeats who you asked to meet.
+const them = () => (!chat.friend && { woman: "her", man: "him" }[seek?.want]) || "them";
+const askFor = async (want) => {
+  showMenu(false); const now = chat; const answer = await ask("swap", { want });
+  if (chat !== now || chat.over) return;
+  if (!answer.ok) { note(fail(answer), 5000); return; }
+  chat.swap = { mine: true, want }; drawSwap();
+};
+/** What they get: the apps asked for, or a free choice. They give any of them, or reject. */
+const giveCard = (want) => {
   const form = make("form"); form.noValidate = true;
-  const names = make("div", "", "names"); const oops = make("p", "", "oops"); oops.role = "alert";
-  const go = make("button", giving ? "Give" : "Ask", "go"); go.type = "submit";
-  const no = make("button", giving ? "Not now" : "Cancel");
-  const toggle = (app) => {
-    const there = names.querySelector(`[name="${app}"]`); oops.textContent = "";
+  const pick = make("div", "", "pick"); const names = make("div", "", "names"); const oops = make("p", "", "oops"); oops.role = "alert";
+  const go = make("button", "Give social", "go"); go.type = "submit";
+  const no = make("button", "Reject"); no.onclick = () => { ask("swapback", { give: [] }); drop(); };
+  const toggle = (button, focus) => {
+    const { app } = button.dataset; const there = names.querySelector(`[name="${app}"]`); oops.textContent = "";
+    button.ariaPressed = String(!there);
     if (there) there.closest("label").remove();
     else {
-      const row = make("label"); const input = make("input");
-      Object.assign(input, { name: app, maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: `your ${APPS[app].name}${giving ? "" : " (optional)"}`, ariaLabel: `Your ${APPS[app].name} username` });
+      const row = make("label"); const input = make("input"); const number = app === "whatsapp";
+      Object.assign(input, { name: app, maxLength: 60, autocomplete: "off", spellcheck: false, placeholder: number ? "+91 98… your phone number" : `your ${APPS[app].name} username`, inputMode: number ? "tel" : "text", ariaLabel: number ? "Your WhatsApp phone number" : `Your ${APPS[app].name} username` });
       input.setAttribute("autocapitalize", "none");
       row.innerHTML = logo(app); row.append(input); names.append(row);
+      if (focus) input.focus();
     }
-    const picked = [...names.querySelectorAll("input")].map((input) => input.name);
-    if (!giving) { if (picked.length) card.querySelector("strong").textContent = `Ask for their ${listed(picked)}?`; else drop(); }
-    go.disabled = !picked.length;
+    go.disabled = !names.children.length;
     $("log").scrollTop = $("log").scrollHeight;
   };
-  no.onclick = () => { if (giving) ask("swapback", { give: [] }); drop(); };
+  pick.append(...[...want, ...Object.keys(APPS).filter((app) => !want.includes(app))].map((app) => {
+    const button = make("button"); button.dataset.app = app; button.ariaPressed = "false"; button.ariaLabel = button.title = APPS[app].name;
+    button.innerHTML = logo(app); button.onclick = () => toggle(button, true); return button;
+  }));
   form.onsubmit = async (event) => {
     event.preventDefault();
     const inputs = [...names.querySelectorAll("input")]; const filled = inputs.filter((input) => input.value.trim());
-    const bad = filled.find((input) => !username(input.value)) ?? (giving && !filled.length ? inputs[0] : null);
-    if (bad) { oops.textContent = filled.length ? "Use just the username. No links or phone numbers." : "Type at least one username first."; bad.focus(); return; }
-    const give = filled.map((input) => ({ app: input.name, name: input.value })); const want = inputs.map((input) => input.name); const now = chat;
-    go.disabled = true;
-    const answer = giving ? await ask("swapback", { give }) : await ask("swap", { want, give });
+    const bad = filled.find((input) => !username(input.value, input.name)) ?? (filled.length ? null : inputs[0]);
+    if (bad) { oops.textContent = !filled.length ? "Type at least one first." : bad.name === "whatsapp" ? "Use the full number with country code, like +91." : "Use just the username, no links or numbers."; bad.focus(); $("log").scrollTop = $("log").scrollHeight; return; }
+    const now = chat; go.disabled = true;
+    const answer = await ask("swapback", { give: filled.map((input) => ({ app: input.name, name: input.value })) });
     go.disabled = false;
-    if (chat !== now || chat.over) return;
-    if (!answer.ok) { oops.textContent = fail(answer); return; }
-    if (!giving) { chat.swap = { mine: true, want }; drawSwap(); }
+    if (chat === now && !chat.over && !answer.ok) oops.textContent = fail(answer);
   };
-  form.append(names, oops, choices(go, no));
-  const offers = chat.swap?.offers ?? [];
-  const card = giving
-    ? swapCard(`${chat.them} asked for your ${listed(apps)}`, `Give only what you want.${offers.length ? ` You'll get their ${listed(offers)} back.` : ""}`, form)
-    : swapCard("", "Add yours and they see it only if they give you theirs.", form);
-  card.toggle = toggle; apps.forEach(toggle);
-  return card;
+  form.append(pick, names, oops, choices(go, no));
+  swapCard(`${chat.them} wants your ${want.length ? listed(want) : "social"}`, want.length ? "Give it, pick another, or reject." : "Pick any you want to give, or reject.", form);
+  go.disabled = true; for (const app of want) toggle(pick.querySelector(`[data-app="${app}"]`));
 };
 const drawSwap = () => {
   const { swap } = chat;
-  if (!swap.mine) { swapForm(swap.want); return; }
+  if (!swap.mine) { giveCard(swap.want); return; }
   const cancel = make("button", "Cancel"); cancel.onclick = () => { ask("unswap"); drop(); };
-  swapCard(`You asked for their ${listed(swap.want)}`, `Waiting for ${chat.them} to choose.`, logos(swap.want), choices(cancel));
+  swapCard(`You asked for ${swap.want.length ? `their ${listed(swap.want)}` : "their social"}`, `Waiting for ${chat.them} to choose.`, ...(swap.want.length ? [logos(swap.want)] : []), choices(cancel));
 };
+const showMenu = (open) => {
+  $("menu").hidden = !open; $("social").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  $("menup").textContent = `Pick one, or just ask ${them()}`; $("askany").textContent = `Ask ${them()}`;
+  if (!calm.matches) $("menu").animate([{ opacity: 0, transform: "translateY(-8px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,1.4,.4,1)" });
+};
+$("four").innerHTML = ["instagram", "snapchat", "facebook", "whatsapp"].map(logo).join("");
 $("apps").append(...Object.keys(APPS).map((app) => {
-  const button = make("button"); button.innerHTML = logo(app); button.dataset.tip = APPS[app].name; button.ariaLabel = `Ask for their ${APPS[app].name}`;
-  button.onclick = () => {
-    if (!chat || chat.over) return;
-    if (chat.swap?.mine) { note(`${chat.them} hasn't answered yet.`, 4000); return; }
-    const card = $("log").querySelector(".swap:not(.done)");
-    if (card) card.toggle(app); else swapForm([app]);
-  };
-  return button;
+  const button = make("button"); button.innerHTML = `${logo(app)}<span>${APPS[app].name}</span>`; button.onclick = () => askFor([app]); return button;
 }));
+$("askany").onclick = () => askFor([]);
+$("social").onclick = () => {
+  if (!chat || chat.over) return;
+  if (chat.swap) { $("log").scrollTop = $("log").scrollHeight; note(chat.swap.mine ? `${chat.them} hasn't answered yet.` : `Answer ${chat.them} first.`, 4000); return; }
+  showMenu($("menu").hidden);
+};
+document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); });
+$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } };
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
@@ -428,7 +439,7 @@ const drawSwapped = ({ theirs, yours }) => {
     };
     row.append(make("b", name), copy);
     if (APPS[app].url) {
-      const link = make("a", "Open"); link.href = APPS[app].url + encodeURIComponent(name); link.target = "_blank"; link.rel = "noopener noreferrer"; link.ariaLabel = `Open their ${APPS[app].name}`;
+      const link = make("a", "Open"); link.href = APPS[app].url + encodeURIComponent(name.replace("+", "")); link.target = "_blank"; link.rel = "noopener noreferrer"; link.ariaLabel = `Open their ${APPS[app].name}`;
       row.append(link);
     }
     // Each one flips over, one after another.
@@ -436,8 +447,9 @@ const drawSwapped = ({ theirs, yours }) => {
     return row;
   });
   const gave = Object.keys(yours); $("log").querySelector(".swap.done")?.remove();
-  swapCard(rows.length ? `${chat.them} gave you` : "Sent!", rows.length ? "" : `${chat.them} didn't offer theirs. You can ask for it.`, ...rows,
-    make("p", `${gave.length ? `You gave your ${listed(gave)}. ` : ""}${rows.length ? "Save this now. It's gone when the chat closes." : ""}`)).classList.add("done");
+  const back = make("button", `Ask ${them()} back`, "go"); back.onclick = () => askFor([]);
+  if (rows.length) swapCard(`${chat.them} gave you`, "", ...rows, make("p", "Save this now. It's gone when the chat closes.")).classList.add("done");
+  else swapCard(`You gave your ${listed(gave)}`, `${chat.them} can see it now.`, choices(back)).classList.add("done");
 };
 /* ---------- talking to the server ---------- */
 const socket = window.io("/psst", { transports: ["websocket"], auth: (give) => give({ token: load(sessionStorage, "psst.token", undefined) }) });
@@ -446,6 +458,7 @@ const ask = async (event, data) => {
 };
 
 const look = async () => {
+  save(sessionStorage, "psst.seek", seek);
   chat = null; show("wait"); waiting(); clock(); globe.start(seek.from, seek.to);
   $("waitb").classList.remove("off"); $("met").hidden = true; $("widen").hidden = true; clearTimeout(patience);
   if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = false; }, 12_000);
@@ -488,11 +501,11 @@ socket.on("question", (data) => {
 });
 socket.on("swap", (data) => {
   if (!chat || chat.over) return;
-  chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} asked for your socials`);
+  showMenu(false); chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} asked for your socials`);
 });
-socket.on("unswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} took the swap back.`, 4000); } });
+socket.on("unswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} took the question back.`, 4000); } });
 socket.on("noswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} would rather not right now.`, 5000); } });
-socket.on("swapped", (data) => { if (chat && !chat.over) { chat.swap = null; drawSwapped(data); ping(`(!) You swapped with ${chat.them}`); } });
+socket.on("swapped", (data) => { if (chat && !chat.over) { chat.swap = null; drawSwapped(data); ping(`(!) ${chat.them} gave you their social`); } });
 socket.on("typing", () => { if (!chat || chat.over) return; showDots(); });
 socket.on("reacted", ({ n, emoji }) => { const li = $("log").querySelector(`[data-n="${n}"]`); if (li && chat && !chat.over) drawMarks(li, { theirs: emoji }); });
 socket.on("said", (data) => { if (!chat || chat.over) return; hush(); note(""); slip({ ...data, mine: false }); swapIdea(data.text); ping(`(!) ${chat.them} wrote back`); });

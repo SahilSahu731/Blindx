@@ -13,10 +13,10 @@ const AuditEventSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 for (const operation of ["updateOne", "updateMany", "findOneAndUpdate", "deleteOne", "deleteMany", "findOneAndDelete"]) {
-  AuditEventSchema.pre(operation, function (next) {
+  AuditEventSchema.pre(operation, async function () {
     const error = new Error("Audit events are append-only");
     error.name = "ImmutableAuditEvent";
-    next(error);
+    throw error;
   });
 }
 

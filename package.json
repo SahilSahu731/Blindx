@@ -26,15 +26,15 @@
     "smoke:auth": "npm run smoke:auth --workspace @curevo/web"
   },
   "overrides": {
-    "dompurify": "3.4.13",
-    "engine.io": "6.6.9",
+    "dompurify": "3.5.1",
+    "engine.io": "6.6.13",
     "form-data": "4.0.6",
     "path-to-regexp": "8.4.2",
     "postcss": "8.5.26",
-    "sharp": "0.35.3",
-    "socket.io-adapter": "2.5.8",
+    "sharp": "0.35.6",
+    "socket.io-adapter": "2.5.9",
     "socket.io-parser": "4.2.7",
-    "ws": "8.21.3"
+    "ws": "8.23.1"
   },
   "engines": {
     "node": ">=22.0.0"

@@ -6,7 +6,7 @@ export const generateToken = async (clinicId, doctorId, instant, timezone = "Asi
   const counter = await QueueCounter.findOneAndUpdate(
     { clinicId, doctorId, localDate },
     { $inc: { sequence: 1 }, $setOnInsert: { timezone } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
   return counter.sequence;
 };

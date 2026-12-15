@@ -68,7 +68,7 @@ export const updateFeedback = async (req, res) => {
     Object.keys(updates).forEach((key) => updates[key] === undefined && delete updates[key]);
 
     const feedback = await Feedback.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).populate("userId", "name email role profileImage");
 

@@ -29,6 +29,6 @@ export const updateNotificationPreferences = async (req, res) => {
   for (const key of allowed) if (req.body[key] !== undefined) updates[`notificationPreferences.${key}`] = req.body[key];
   // SMS is intentionally unavailable until a consented provider is configured.
   updates["notificationPreferences.sms"] = false;
-  const user = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { new: true, runValidators: true }).select("notificationPreferences");
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { returnDocument: "after", runValidators: true }).select("notificationPreferences");
   return res.json({ success: true, data: user.notificationPreferences });
 };

@@ -53,7 +53,7 @@ export const notifyAppointment = async ({ appointment, type, suffix = "v1" }) =>
   const notification = await Notification.findOneAndUpdate(
     { userId: user._id, dedupKey: `${appointment._id}:${type}:${suffix}` },
     { $setOnInsert: { appointmentId: appointment._id, type, templateKey: type, message: template.message, safeLink: `${base}${safePath}`, locale: user.notificationPreferences?.locale || "en-IN", channels } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
   if (notification.attempts === 0) await deliverNotification(notification);
   return notification;
@@ -68,7 +68,7 @@ export const notifyUser = async ({ userId, message, dedupKey, safeLink = "/profi
   const notification = await Notification.findOneAndUpdate(
     { userId, dedupKey },
     { $setOnInsert: { type: "system-alert", templateKey: "system-alert", message: String(message).slice(0, 500), safeLink: `${base}${safeLink}`, channels, locale: user.notificationPreferences?.locale || "en-IN" } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
   if (notification.attempts === 0) await deliverNotification(notification);
   return notification;

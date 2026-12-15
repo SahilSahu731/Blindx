@@ -210,7 +210,7 @@ export const updateUser = async (req, res) => {
             if (activeAdmins <= 1) return res.status(409).json({ success: false, error: "The last active administrator cannot be removed or suspended" });
         }
         if (updates.role !== undefined && updates.role !== previous.role) updates.adminScope = updates.role === 'admin' ? 'operations' : undefined;
-        const user = await User.findByIdAndUpdate(id, updates, { new: true, runValidators: true }).select('-password');
+        const user = await User.findByIdAndUpdate(id, updates, { returnDocument: "after", runValidators: true }).select('-password');
         if (updates.status === 'suspended') {
             await revokeUserSessions(user._id, "admin-suspension");
             const { disconnectUserSessions } = await import('../config/socket.js');

@@ -51,7 +51,7 @@ export const resetPassword = async (req, res) => {
 export const verifyEmail = async (req, res) => {
   const record = await consumeAccountToken(req.body.token, "email-verify");
   if (!record) return res.status(400).json({ success: false, error: "This verification link is invalid or expired", requestId: req.id });
-  const user = await User.findByIdAndUpdate(record.userId, { emailVerifiedAt: new Date() }, { new: true });
+  const user = await User.findByIdAndUpdate(record.userId, { emailVerifiedAt: new Date() }, { returnDocument: "after" });
   await writeAuditEvent(req, "email-verification", "success", { targetUserId: user?._id });
   res.status(200).json({ success: true, message: "Email verified" });
 };

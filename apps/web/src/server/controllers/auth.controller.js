@@ -177,7 +177,7 @@ export const updateDetails = async (req, res) => {
   try {
     const allowed = ["name", "phone", "address", "gender", "dateOfBirth", "bio"];
     const updates = Object.fromEntries(allowed.filter((field) => req.body[field] !== undefined).map((field) => [field, req.body[field]]));
-    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true, runValidators: true });
+    const user = await User.findByIdAndUpdate(req.user._id, updates, { returnDocument: "after", runValidators: true });
     return authResponse(res, 200, user);
   } catch {
     return res.status(400).json({ success: false, error: "Profile update failed", requestId: req.id });
@@ -199,7 +199,7 @@ export const updateProfileImage = async (req, res) => {
     const user = await User.findByIdAndUpdate(req.user._id, {
       profileImage: result.secure_url,
       profileImagePublicId: result.public_id,
-    }, { new: true });
+    }, { returnDocument: "after" });
     return authResponse(res, 200, user);
   } catch {
     return res.status(500).json({ success: false, error: "Image upload failed", requestId: req.id });

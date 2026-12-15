@@ -134,7 +134,7 @@ export const updateClinic = async (req, res) => {
     if (updates.openingTime) updates.openingTime = normalizeTime(updates.openingTime);
     if (updates.closingTime) updates.closingTime = normalizeTime(updates.closingTime);
     const clinic = await Clinic.findByIdAndUpdate(req.params.id, updates, {
-      new: true, // Return the updated document
+      returnDocument: "after", // Return the updated document
       runValidators: true, // Run Mongoose validators (like unique, enum, regex)
     });
 

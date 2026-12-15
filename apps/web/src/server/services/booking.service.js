@@ -123,7 +123,7 @@ export const rescheduleBooking = async ({ appointment, payload, actor }) => {
         $inc: { __v: 1, telehealthGrantVersion: 1 },
         $push: { statusHistory: { from: "booked", to: "booked", actorUserId: actor._id, actorRole: actor.role, reason: "rescheduled" } },
       },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!updated) throw conflict("Appointment changed in another request; refresh and retry");
     if (updated.consultationType === "video" && !updated.telehealthRoomId) {

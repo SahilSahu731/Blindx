@@ -55,7 +55,7 @@ export const addToQueue = async (appointmentId) => {
       $addToSet: { [target]: appointment._id },
       $pull: { [other]: appointment._id },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   );
   emitQueueEvents(queue, appointment);
   return queue;
@@ -66,7 +66,7 @@ export const removeFromQueue = async (appointment, { emit = true } = {}) => {
   const queue = await Queue.findOneAndUpdate(
     { doctorId: appointment.doctorId, clinicId: appointment.clinicId, localDate: identity.localDate },
     { $pull: { appointmentIds: appointment._id, emergencyQueue: appointment._id }, $set: { lastUpdated: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (queue && emit) emitQueueEvents(queue, appointment);
   return queue;
@@ -95,13 +95,13 @@ export const claimNextQueuedAppointment = async ({ doctorId, clinicId, localDate
       $or: [{ consecutiveEmergencyCalls: { $lt: 2 } }, { consecutiveEmergencyCalls: { $exists: false } }, { "appointmentIds.0": { $exists: false } }],
     },
     [{ $set: { currentAppointmentId: { $arrayElemAt: ["$emergencyQueue", 0] }, emergencyQueue: { $slice: ["$emergencyQueue", 1, { $size: "$emergencyQueue" }] }, consecutiveEmergencyCalls: { $add: [{ $ifNull: ["$consecutiveEmergencyCalls", 0] }, 1] }, lastUpdated: "$$NOW" } }],
-    { new: true, sanitizeFilter: false },
+    { returnDocument: "after", sanitizeFilter: false },
   );
   if (!queue) {
     queue = await Queue.findOneAndUpdate(
       { doctorId, clinicId, localDate, "appointmentIds.0": { $exists: true } },
       [{ $set: { currentAppointmentId: { $arrayElemAt: ["$appointmentIds", 0] }, appointmentIds: { $slice: ["$appointmentIds", 1, { $size: "$appointmentIds" }] }, consecutiveEmergencyCalls: 0, lastUpdated: "$$NOW" } }],
-      { new: true, sanitizeFilter: false },
+      { returnDocument: "after", sanitizeFilter: false },
     );
   }
   return queue;

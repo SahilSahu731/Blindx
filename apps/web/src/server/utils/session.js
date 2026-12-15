@@ -52,7 +52,7 @@ export const revokeSessionToken = async (rawToken, reason = "logout") => {
   return Session.findOneAndUpdate(
     { tokenHash: hashToken(rawToken), revokedAt: null },
     { revokedAt: new Date(), revokedReason: reason },
-    { new: true },
+    { returnDocument: "after" },
   );
 };
 

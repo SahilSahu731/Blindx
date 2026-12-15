@@ -314,7 +314,7 @@ export const updateDoctorProfile = async (req, res) => {
         name: req.body.name,
         phone: req.body.phone,
         profileImage: req.body.profileImage
-    }, { new: true, runValidators: true });
+    }, { returnDocument: "after", runValidators: true });
     if (requiresReview) await writeAuditEvent(req, "doctor-profile-reverification", "success", { metadata: { doctorId: doctor._id.toString() } });
 
 
@@ -449,7 +449,7 @@ export const completeConsultation = async (req, res) => {
                     lastEditedBy: req.user._id,
                     revision: (existingRecord?.revision || 0) + 1,
                 },
-                { new: true, upsert: true, runValidators: true }
+                { returnDocument: "after", upsert: true, runValidators: true }
             );
             const privateNote = await ClinicalNote.findOne({ medicalRecordId: medicalRecord._id });
             if (privateNote?.finalizedAt) return res.status(409).json({ success: false, error: "This private note is finalized; use an addendum" });

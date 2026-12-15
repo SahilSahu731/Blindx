@@ -85,7 +85,7 @@ export const getSupportTickets = async (req, res) => {
 };
 
 export const updateSupportTicket = async (req, res) => {
-  const ticket = await SupportTicket.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true });
+  const ticket = await SupportTicket.findByIdAndUpdate(req.params.id, { status: req.body.status }, { returnDocument: "after", runValidators: true });
   if (!ticket) return res.status(404).json({ success: false, error: "Support ticket not found" });
   await writeAuditEvent(req, "support-ticket-updated", "success", { metadata: { reference: ticket.reference, status: ticket.status } });
   return res.status(200).json({ success: true, message: "Support ticket updated", data: ticket });

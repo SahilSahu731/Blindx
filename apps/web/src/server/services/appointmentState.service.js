@@ -37,7 +37,7 @@ export const transitionAppointment = async ({ appointment, to, actor, reason }) 
       $inc: { __v: 1 },
       $push: { statusHistory: { from, to, actorUserId: actor._id, actorRole: actor.role, reason } },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) throw Object.assign(new Error("Appointment changed in another request; refresh and retry"), { statusCode: 409 });
   return { appointment: updated, replayed: false };

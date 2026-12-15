@@ -43,7 +43,7 @@ export const updateClinicReview = async (req, res) => {
 };
 
 export const withdrawClinicReview = async (req, res) => {
-  const review = await ClinicReview.findOneAndUpdate({ _id: req.params.id, patientId: req.user._id }, { status: "withdrawn" }, { new: true });
+  const review = await ClinicReview.findOneAndUpdate({ _id: req.params.id, patientId: req.user._id }, { status: "withdrawn" }, { returnDocument: "after" });
   if (!review) return fail(res, 404, "Review not found");
   await writeAuditEvent(req, "clinic-review-withdrawn", "success", { metadata: { reviewId: review._id.toString() } });
   return res.json({ success: true });
@@ -51,7 +51,7 @@ export const withdrawClinicReview = async (req, res) => {
 
 export const reportClinicReview = async (req, res) => {
   if (!validText(req.body.reason, 10, 500)) return fail(res, 400, "A 10-500 character report reason is required");
-  const review = await ClinicReview.findOneAndUpdate({ _id: req.params.id, status: "published" }, { status: "reported", report: { reason: req.body.reason.trim(), reportedBy: req.user._id, reportedAt: new Date() } }, { new: true });
+  const review = await ClinicReview.findOneAndUpdate({ _id: req.params.id, status: "published" }, { status: "reported", report: { reason: req.body.reason.trim(), reportedBy: req.user._id, reportedAt: new Date() } }, { returnDocument: "after" });
   if (!review) return fail(res, 404, "Published review not found");
   await writeAuditEvent(req, "clinic-review-reported", "success", { metadata: { reviewId: review._id.toString() } });
   return res.json({ success: true });
@@ -69,7 +69,7 @@ export const respondToClinicReview = async (req, res) => {
 
 export const moderateClinicReview = async (req, res) => {
   if (!validText(req.body.reason, 10, 500) || !["published", "hidden"].includes(req.body.status)) return fail(res, 400, "Status and moderation reason are required");
-  const review = await ClinicReview.findByIdAndUpdate(req.params.id, { status: req.body.status, moderation: { reason: req.body.reason.trim(), moderatedBy: req.user._id, moderatedAt: new Date() } }, { new: true });
+  const review = await ClinicReview.findByIdAndUpdate(req.params.id, { status: req.body.status, moderation: { reason: req.body.reason.trim(), moderatedBy: req.user._id, moderatedAt: new Date() } }, { returnDocument: "after" });
   if (!review) return fail(res, 404, "Review not found");
   await writeAuditEvent(req, "clinic-review-moderated", "success", { metadata: { reviewId: review._id.toString(), status: req.body.status } });
   return res.json({ success: true, data: review });

@@ -21,5 +21,5 @@ export const consumeAccountToken = async (rawToken, type) => {
     type,
     consumedAt: null,
     expiresAt: { $gt: new Date() },
-  }, { consumedAt: new Date() }, { new: true });
+  }, { consumedAt: new Date() }, { returnDocument: "after" });
 };

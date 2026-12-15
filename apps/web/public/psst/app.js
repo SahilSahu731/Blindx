@@ -725,12 +725,12 @@ const look = async () => {
 const home = () => { clearTimeout(patience); chat = null; show("home"); };
 
 // The loading screen goes once we know where you were: the home page, or a chat that is still open.
-let loaded = false;
+let loaded = false; let lift; const lifted = new Promise((done) => { lift = done; });
 const reveal = () => {
   if (loaded) return;
   loaded = true;
   // On a fast connection it stays just long enough not to flash.
-  setTimeout(() => { $("load").classList.add("off"); setTimeout(() => $("load").remove(), 450); }, Math.max(0, 700 - performance.now()));
+  setTimeout(() => { $("load").classList.add("off"); setTimeout(lift, 250); setTimeout(() => $("load").remove(), 450); }, Math.max(0, 700 - performance.now()));
 };
 setTimeout(reveal, 3000);
 socket.on("hello", (data) => {
@@ -760,22 +760,30 @@ const drawLive = (here) => {
   if (here < 2) { $("here").textContent = "Just you"; return; }
   const number = document.createElement("b"); number.textContent = here.toLocaleString(); const now = document.createElement("i"); now.textContent = " now"; $("here").append(number, " live", now);
 };
-let joined = 0; let climbing;
-const drawTotal = (total) => {
+let joined = 0; let shown = 0; let climbing;
+const drawTotal = async (total) => {
   if (!total || total === joined) return;
-  const from = joined; joined = total; $("total").hidden = false; cancelAnimationFrame(climbing);
-  const write = (n) => { $("total").querySelector("b").textContent = n.toLocaleString(); };
+  joined = total;
+  const number = $("total").querySelector("b");
+  const write = (n) => { shown = n; number.textContent = n.toLocaleString(); };
   $("total").lastElementChild.textContent = total === 1 ? "person has joined" : "people have joined";
   if ($("faces").childElementCount < Math.min(total, 4)) $("faces").innerHTML = [5, 22, 41, 63].slice(0, total).map((seed) => `<i>${face(seed)}</i>`).join("");
+  // Room for the final number from the start, so nothing beside it moves.
+  const from = shown; $("total").hidden = false; number.style.minWidth = ""; write(total); number.style.minWidth = `${Math.ceil(number.getBoundingClientRect().width)}px`; write(from);
+  // It races up once the loading screen is out of the way, and slows down just before the end.
+  await lifted;
+  if (joined !== total) return;
+  cancelAnimationFrame(climbing);
   if (calm.matches || document.hidden) { write(total); return; }
-  const began = performance.now();
+  const length = total - from > 20 ? 1600 : 500; const began = performance.now();
   const climb = (time) => {
-    const done = Math.min(1, Math.max(0, (time - began) / 900)); write(Math.round(from + (total - from) * (1 - (1 - done) ** 3)));
+    const done = Math.min(1, Math.max(0, (time - began) / length)); write(Math.round(from + (total - from) * (1 - (1 - done) ** 4)));
     if (done < 1) climbing = requestAnimationFrame(climb);
+    else number.animate([{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 320, easing: "ease-out" });
   };
-  write(from); climbing = requestAnimationFrame(climb);
+  climbing = requestAnimationFrame(climb);
   // A window in the background may draw no frames at all.
-  setTimeout(() => { if (joined === total) write(total); }, 1000);
+  setTimeout(() => { if (joined === total && shown !== total) { cancelAnimationFrame(climbing); write(total); } }, length + 400);
 };
 const count = (here, total) => {
   const crowded = online > 1;

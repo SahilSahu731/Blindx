@@ -16,7 +16,7 @@ h1 img{display:block;width:40px;height:auto}
 @keyframes live{0%{box-shadow:0 0 0 0 #4be38ab3}70%,100%{box-shadow:0 0 0 8px #4be38a00}}
 /* Everyone who ever came: a row of faces and a big yellow number. */
 #total:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;margin:10px 0 0;font-size:17px;font-weight:600}
-#total b{color:var(--sun);font-size:26px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#total b{display:inline-block;text-align:right;color:var(--sun);font-size:26px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #total>*{flex:none}
 #faces{display:flex;margin-right:3px}
 #faces i{width:36px;height:36px;border:2.5px solid var(--ground);border-radius:50%;overflow:hidden;background:#ff9fc0}

@@ -42,8 +42,7 @@ gender and the other choices are never sent. If both choose "Keep in touch" they
 can knock when both are online.
 
 Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
-Truth or dare and Draw together. Answering each other and playing slips the blindfolds; when they are loose,
-both can choose one true thing to show, and neither sees anything until both have.
+Truth or dare and Draw together. Favs sends "What's your fav …?" as a normal message.
 
 The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,
 chats and blocks live in memory, so run **one process only**, and a restart ends every chat.

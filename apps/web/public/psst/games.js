@@ -25,6 +25,6 @@ export const DRAWINGS = {
   date: ["Draw each other, just from a feeling", "Draw our first date", "Draw your perfect evening", "Draw a monster in love", "Draw what butterflies in your stomach look like", "Draw our song", "Draw a heart, but make it weird", "Draw the cat we'd adopt"],
   friend: ["Draw each other, just from a feeling", "Draw a creature together", "Draw the worst sandwich ever", "Draw how today felt", "Draw a house we'd share", "Draw a fish with a job", "Draw your alter egos", "Draw a flag for this chat"],
 };
-export const FACTS = { name: "First name", age: "Age", work: "What I do", talent: "Secret talent" };
 export const ROUNDS = 5; // pairs in one game of Same or not?
-export const FULL = 20; // how much talking and playing it takes to drop the blindfolds
+// Tapping one asks "What's your fav …?"
+export const FAVS = [["🎵", "song"], ["🎬", "film"], ["🍕", "food"], ["🌍", "place"], ["🎨", "colour"], ["📺", "show"], ["🎤", "singer"], ["🎮", "game"], ["📚", "book"], ["🍂", "season"], ["🍿", "snack"], ["🐾", "animal"], ["☕", "drink"], ["⚽", "sport"], ["💭", "memory"]];

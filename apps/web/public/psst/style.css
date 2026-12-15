@@ -156,20 +156,24 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #bar #leave.sure{background:#ffdbe2;color:#8c1230}
 #bar .sure svg{display:none}
 #card{position:relative;z-index:5;display:flex;align-items:center;gap:12px;min-height:46px;padding:2px 12px 2px 18px;border-top:1px solid #ffffff26}
-/* The blindfolds slip as you talk and play. */
-#peek{flex:1;display:grid;gap:6px;min-width:0;min-height:44px;margin:8px 0;padding:6px 4px 6px 8px;background:none;box-shadow:none;color:#fff;font-size:14px;text-align:left}
-#peek:hover,#peek:active{transform:none;box-shadow:none}
-#track{display:block;height:10px;border-radius:9px;background:#1c2f9e;overflow:hidden}
-#track i{display:block;width:0;height:100%;border-radius:9px;background:var(--sun);transition:width .6s cubic-bezier(.2,1.3,.4,1)}
-#peek.full{place-items:center;padding:6px 14px;border-radius:14px;background:var(--sun);color:var(--ink);font-size:15px;animation:nudge 2.4s ease-in-out infinite}
-#peek.full #track{display:none}
-@keyframes nudge{0%,86%,100%{rotate:0deg}89%{rotate:-2deg}93%{rotate:2deg}96%{rotate:-1deg}}
-#face:not(.seen) .fold{translate:0 calc(var(--slip,0)*-15px)}
-#play{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;padding:5px 15px 5px 8px;border-radius:14px;background:#4059e0;color:#fff;box-shadow:none;font-size:15px}
-#play b{font:inherit}
-#play span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff;font:400 21px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
-#play:hover,#play[aria-expanded=true]{background:#4f69f2;transform:none;box-shadow:none}
-#play:active{scale:.95;transform:none;box-shadow:none}
+:is(#play,#fav){flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0;padding:5px 15px 5px 8px;border-radius:14px;background:#4059e0;color:#fff;box-shadow:none;font-size:15px}
+:is(#play,#fav) b{font:inherit}
+:is(#play,#fav) span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff;font:400 21px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+:is(#play,#fav):hover,:is(#play,#fav)[aria-expanded=true]{background:#4f69f2;transform:none;box-shadow:none}
+:is(#play,#fav):active{scale:.95;transform:none;box-shadow:none}
+#favs{position:absolute;left:12px;top:calc(100% - 2px);z-index:8;width:min(440px,calc(100% - 24px));padding:16px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #0c134b8c;transform-origin:290px 0}
+#favsp{margin:0 0 12px;font-weight:700}
+#favlist{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#favlist button{display:grid;justify-items:center;gap:5px;min-height:62px;padding:9px 0 7px;border-radius:13px;background:var(--soft);box-shadow:none;font-size:14px}
+#favlist button:hover{background:#d8deff;transform:none}
+#favlist button:active{scale:.95;transform:none}
+#favlist i{font:400 24px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
+#favown{display:flex;align-items:center;gap:8px;margin-top:14px}
+#favown label{flex:none;font-size:15px;font-weight:700}
+#favown input{flex:1;min-width:0;min-height:44px;padding:6px 13px;border:0;border-radius:13px;background:var(--soft);color:var(--ink);font:500 16px/1.2 var(--ui)}
+#favown button{min-height:44px;padding:6px 18px;border-radius:13px;box-shadow:none;font-size:15px}
+#favown button:hover{transform:none}
+#favs :focus-visible{outline-color:var(--ground)}
 #games{position:absolute;left:12px;top:calc(100% - 2px);z-index:8;display:grid;gap:4px;width:min(360px,calc(100% - 24px));padding:10px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #0c134b8c;transform-origin:190px 0}
 #games button{display:flex;align-items:center;gap:13px;padding:9px;border-radius:14px;background:none;box-shadow:none;font-size:17px;text-align:left}
 #games button:hover{background:var(--soft);transform:none}
@@ -214,22 +218,6 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #stage .key{display:flex;gap:14px;margin:0 auto 0 4px}
 .key span{display:flex;align-items:center;gap:6px;font-size:14px}
 .key span::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--pen)}
-#log li.reveal{align-self:center;width:min(100%,420px);max-width:100%;margin:6px 0;padding:18px 14px;border-radius:22px;background:var(--sun);box-shadow:0 5px 22px #10195a59;text-align:center}
-.reveal>strong{font-size:21px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.pair>div{display:grid;justify-items:center;align-content:start}
-.pair .head{width:92px;height:92px;background:#fff}
-.reveal .fold{transition:translate .9s cubic-bezier(.3,1.5,.5,1)}
-.pair small{margin-top:8px;font-size:14px;font-weight:600}
-.pair strong{font-size:20px;line-height:1.2;opacity:0;scale:.6;transition:opacity .3s .8s,scale .45s .8s cubic-bezier(.2,1.6,.4,1);overflow-wrap:anywhere}
-.reveal.off .pair strong{opacity:1;scale:1}
-#facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#facts button{min-height:46px;padding:8px;border-radius:13px;background:var(--soft);box-shadow:none;font-size:16px}
-#facts button:hover{transform:none}
-#facts button[aria-pressed=true]{background:var(--ink);color:#fff}
-#fact{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:13px;padding:8px 16px;background:var(--soft);color:var(--ink);font:500 17px/1.2 var(--ui)}
-#facte{margin:8px 0 0!important;color:#a3123a;font-weight:700}#facte:empty{display:none}
-#looking .row{margin-top:16px}#looking .row button{box-shadow:none}#looking .row button:not(.go){background:var(--soft)}
 #log{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#b9c5ff #0000;list-style:none;margin:0;padding:8px 4px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
 #log::before{content:"";margin-top:auto}
 #log li{position:relative;align-self:flex-start;max-width:min(80%,520px);padding:11px 17px;color:var(--ink);border-radius:20px 20px 20px 5px;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
@@ -361,9 +349,10 @@ dialog p{margin-bottom:18px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}
  #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#skip,#report{order:2}#bar :is(#keep,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
  #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}
- #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#play b,#skip:not(.sure) span{display:none}#play{width:44px;padding:5px}body.drawing #starters{display:none}#stage{padding:10px 12px 12px}.tile{padding:10px 6px}.tile i{font-size:32px}#card{gap:10px}
+ #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#play b,#fav b,#skip:not(.sure) span{display:none}:is(#play,#fav){width:44px;padding:5px}body.drawing #starters{display:none}#stage{padding:10px 12px 12px}.tile{padding:10px 6px}.tile i{font-size:32px}#card{gap:10px}
  #waitb{bottom:14px;padding:16px;border-radius:22px}#tip{font-size:16px;margin:6px 0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 /* On a short phone the game needs the room, and the message box has to stay in reach. */
 @media(max-width:560px) and (max-height:700px){body:has(#stage:not([hidden])) :is(#card,#starters,#note:empty){display:none}body:not(.drawing) #stage .key{display:none}body:has(#stage:not([hidden])) #chat{gap:8px;padding-bottom:8px}body:has(#stage:not([hidden])) #log{padding-block:0}}
+@media(max-width:360px){#favs{padding:12px}#favlist button{font-size:13px;letter-spacing:-.02em}}

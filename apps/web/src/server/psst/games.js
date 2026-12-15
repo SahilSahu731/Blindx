@@ -48,36 +48,36 @@ export const viewGame = (chat, person) => {
   return { ...shared, prompt: game.prompt, colour: chat.people.indexOf(person), strokes: game.strokes.map(({ by, line, points }) => ({ colour: chat.people.indexOf(by), line, points })) };
 };
 
-// Each move answers false when it doesn't fit the game right now, or how far the blindfolds slip.
+// Each move answers false when it doesn't fit the game right now, true when it happened.
 export const MOVES = {
   choose({ game }, person, { round, side }) {
     if (game?.type !== "same" || game.done || round !== game.round || game.picks.has(person)) return false;
     game.picks.set(person, side);
-    if (game.picks.size < 2) return 0;
+    if (game.picks.size < 2) return true;
     const [one, two] = game.picks.values();
     if (one === two) game.score += 1;
     game.last = { pair: game.pairs[game.round], picks: game.picks };
     game.picks = new Map();
     game.round += 1;
     game.done = game.round === ROUNDS;
-    return 1;
+    return true;
   },
   dare(chat, person, { kind }) {
     const { game } = chat;
     if (game?.type !== "truth" || game.done || game.who !== person) return false;
     Object.assign(game, { kind, text: deal(chat, kind, (kind === "truth" ? QUESTIONS : DARES)[chat.mode]) });
-    return 0;
+    return true;
   },
   cheer({ game }, person, { emoji }) {
     if (game?.type !== "truth" || game.done || game.who === person || !game.kind) return false;
     Object.assign(game, { cheer: emoji, done: true });
-    return 2;
+    return true;
   },
   stroke({ game }, person, { line, points }) {
     if (game?.type !== "draw" || game.done || game.ink + points.length > MAX_INK) return false;
     game.ink += points.length;
     game.strokes.push({ by: person, line, points });
-    return 0;
+    return true;
   },
   undraw({ game }, person) {
     if (game?.type !== "draw" || game.done) return false;
@@ -87,12 +87,11 @@ export const MOVES = {
     game.strokes.splice(0, game.strokes.length, ...kept);
     game.ink = kept.reduce((sum, { points }) => sum + points.length, 0);
     game.undone = line;
-    return 0;
+    return true;
   },
   finish({ game }) {
     if (game?.type !== "draw" || game.done) return false;
     game.done = true;
-    // Only a drawing they both touched brings them closer.
-    return new Set(game.strokes.map(({ by }) => by)).size === 2 ? 3 : 0;
+    return true;
   },
 };

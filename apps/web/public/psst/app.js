@@ -1,5 +1,5 @@
 import { COUNTRIES, ownCountry } from "./countries.js";
-import { FACTS, FULL, ROUNDS } from "./games.js";
+import { FAVS, ROUNDS } from "./games.js";
 import { makeGlobe } from "./globe.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
@@ -190,10 +190,10 @@ const openChat = async (data, fresh) => {
   hideKnock(); document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   $("name").textContent = chat.them;
   // A drawing made from their made-up name. The blindfold stays on until you keep each other.
-  $("face").innerHTML = face(seedOf(chat.them)); 
+  $("face").innerHTML = face(seedOf(chat.them)); $("face").classList.toggle("seen", Boolean(data.friend));
   hush(); hideMarks(); $("log").replaceChildren(); $("text").value = ""; showEmojis(false); drawIdeas();
   data.said.forEach(slip);
-  chat.peek = null; chat.game = null; hideStage(); drawPeek(data.peek); drawGame(data.game, fresh);
+  chat.game = null; hideStage(); drawGame(data.game, fresh);
   if (data.swapped) drawSwapped(data.swapped);
   if (data.swap) drawSwap();
   for (const id of ["top", "note", "say", "starters"]) $(id).hidden = false;
@@ -291,7 +291,7 @@ const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
   chat.over = true; chat.away = false; status();
-  drop(); showMenu(false); showGames(false); hideStage(); if ($("looking").open) $("looking").close();
+  drop(); showMenu(false); showGames(false); showFavs(false); hideStage();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
@@ -347,54 +347,9 @@ const fail = (answer) => {
   return answer.error || "We can't reach the page right now. Check your connection and try again.";
 };
 
-/* ---------- the blindfolds ---------- */
+/* ---------- games ---------- */
 const make = (tag, text = "", className = "") => { const one = document.createElement(tag); one.textContent = text; one.className = className; if (tag === "button") one.type = "button"; return one; };
 const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
-const reveal = ({ mine, theirs }) => {
-  const card = make("li", "", "reveal"); const row = make("div", "", "pair");
-  row.append(...[[chat.you, mine, "You"], [chat.them, theirs, they()[0]]].map(([name, fact, who]) => {
-    const side = make("div"); const head = make("div", "", "head"); head.innerHTML = face(seedOf(name));
-    side.append(head, make("small", `${who === "You" ? "Your" : { She: "Her", He: "His", They: "Their" }[who]} ${FACTS[fact.kind].toLowerCase().replace("what i do", "work")}`), make("strong", fact.text)); return side;
-  }));
-  card.append(make("strong", "The blindfolds are off!"), row);
-  $("log").querySelector(".reveal")?.remove(); $("log").append(card); $("log").scrollTop = $("log").scrollHeight;
-  setTimeout(() => card.classList.add("seen", "off"), calm.matches ? 0 : 700);
-};
-const drawPeek = (peek) => {
-  const before = chat.peek; chat.peek = peek;
-  const off = !peek || Boolean(peek.facts); const full = !off && peek.points >= FULL;
-  $("peek").hidden = off; $("peek").classList.toggle("full", full);
-  $("face").classList.toggle("seen", off);
-  // It slips a little each time, until you can nearly see their eyes.
-  $("face").style.setProperty("--slip", off ? "0" : String(peek.points / FULL));
-  if (off) { if ($("looking").open) $("looking").close(); if (peek && !before?.facts) { note(""); reveal(peek.facts); } return; }
-  $("track").firstChild.style.width = `${(peek.points / FULL) * 100}%`;
-  $("peekt").textContent = !full ? "Blindfolds" : peek.ready ? `Waiting for ${them()}` : peek.waiting ? `${they()[0]} ${they()[0] === "They" ? "want" : "wants"} to look!` : "Take them off!";
-  if (full && before && before.points < FULL) note("The blindfolds are loose. Press the yellow button to look.", 7000);
-  else if (peek.waiting && !before?.waiting && !peek.ready) note(`${chat.them} wants to take the blindfolds off.`, 7000);
-};
-let showing = "name";
-const drawFacts = () => {
-  for (const button of $("facts").children) button.ariaPressed = String(button.dataset.kind === showing);
-  $("fact").placeholder = { name: "only your first name", age: "how old are you?", work: "student, nurse, pirate…", talent: "I can…" }[showing]; $("fact").inputMode = showing === "age" ? "numeric" : "text"; $("facte").textContent = "";
-};
-$("facts").append(...Object.entries(FACTS).map(([kind, label]) => { const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.dataset.kind = kind; button.onclick = () => { showing = kind; $("fact").value = ""; drawFacts(); $("fact").focus(); }; return button; }));
-$("peek").onclick = () => {
-  if (!chat?.peek || chat.over) return;
-  if (chat.peek.points < FULL) { note("They slip each time you two answer each other or play. When they're loose, you can both look.", 7000); return; }
-  if (chat.peek.ready) { note(`You're ready. Waiting for ${chat.them}.`, 4000); return; }
-  $("fact").value = ""; drawFacts(); $("looking").showModal(); $("fact").focus();
-};
-$("showing").onsubmit = async (event) => {
-  event.preventDefault(); if (!$("fact").value.trim()) { $("facte").textContent = "Type something first."; return; }
-  const now = chat; const answer = await ask("look", { kind: showing, text: $("fact").value });
-  if (chat !== now || chat.over) return;
-  if (answer.code === "ADULTS") { closeChat("This chat has ended", answer.error); return; }
-  if (!answer.ok) { $("facte").textContent = fail(answer); return; }
-  $("looking").close();
-};
-
-/* ---------- games ---------- */
 const GAMES = { same: ["⚡", "Same or not?", "Pick at the same time. Do you match?"], truth: ["🍾", "Truth or dare", "Spin the bottle and see who's up."], draw: ["🎨", "Draw together", "One board, two pens."] };
 const doing = async (event, data) => { const now = chat; const answer = await ask(event, data); if (chat === now && !chat.over && !answer.ok) note(fail(answer), 4000); return answer.ok; };
 const pop = (menu, button, open) => {
@@ -405,7 +360,7 @@ const showGames = (open) => pop($("games"), $("play"), open);
 $("play").onclick = () => {
   if (!chat || chat.over) return;
   if (chat.game && !chat.game.done) { note("Finish this game first, or stop it.", 4000); return; }
-  showMenu(false); showGames($("games").hidden);
+  showMenu(false); showFavs(false); showGames($("games").hidden);
 };
 const play = (type) => { showGames(false); return doing("play", { type }); };
 $("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => {
@@ -414,6 +369,20 @@ $("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => 
   const tile = document.createElement("i"); tile.textContent = icon; tile.ariaHidden = "true";
   button.append(tile, text); button.onclick = () => play(type); return button;
 }));
+/* ---------- favs: one tap asks for their favourite ---------- */
+const showFavs = (open) => pop($("favs"), $("fav"), open);
+$("fav").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showFavs($("favs").hidden); };
+const askFav = (thing) => { if (!chat || chat.over) return; showFavs(false); send(`What's your fav ${thing}?`); };
+$("favlist").append(...FAVS.map(([icon, name]) => {
+  const button = document.createElement("button"); button.type = "button";
+  const picture = document.createElement("i"); picture.textContent = icon; picture.ariaHidden = "true"; button.append(picture, name);
+  button.onclick = () => askFav(name); return button;
+}));
+$("favown").onsubmit = (event) => {
+  event.preventDefault(); const thing = $("favtext").value.trim().replace(/[?\s]+$/, "");
+  if (!thing) { $("favtext").focus(); return; }
+  $("favtext").value = ""; askFav(thing);
+};
 let holding = 0; // while an answer is being shown, the next round waits
 let board; // the canvas being drawn on
 const COLOURS = ["#3350e6", "#ff4f8b"];
@@ -619,10 +588,10 @@ $("askany").onclick = () => askFor([]);
 $("social").onclick = () => {
   if (!chat || chat.over) return;
   if (chat.swap) { $("log").scrollTop = $("log").scrollHeight; note(chat.swap.mine ? `${chat.them} hasn't answered yet.` : `Answer ${chat.them} first.`, 4000); return; }
-  showGames(false); showMenu($("menu").hidden);
+  showGames(false); showFavs(false); showMenu($("menu").hidden);
 };
-document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); if (!$("games").hidden && !event.target.closest("#games,#play")) showGames(false); });
-$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } if (event.key === "Escape" && !$("games").hidden) { showGames(false); $("play").focus(); } };
+document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); if (!$("games").hidden && !event.target.closest("#games,#play")) showGames(false); if (!$("favs").hidden && !event.target.closest("#favs,#fav")) showFavs(false); });
+$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } if (event.key === "Escape" && !$("games").hidden) { showGames(false); $("play").focus(); } if (event.key === "Escape" && !$("favs").hidden) { showFavs(false); $("fav").focus(); } };
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
@@ -701,7 +670,6 @@ socket.on("undraw", ({ id, colour, line }) => {
   const { strokes } = chat.game; strokes.splice(0, strokes.length, ...strokes.filter((one) => one.colour !== colour || one.line !== line));
   board?.getContext("2d").clearRect(0, 0, ...SIZE); strokes.forEach(ink);
 });
-socket.on("peek", (data) => { if (chat && !chat.over) drawPeek(data); });
 socket.on("swap", (data) => {
   if (!chat || chat.over) return;
   showMenu(false); chat.swap = { ...data, mine: false }; drawSwap(); ping(`(!) ${chat.them} asked for your socials`);
@@ -746,7 +714,7 @@ socket.on("friends", (data) => {
   friends = [{ key: data.key, name: data.name, you: data.you }, ...friends].slice(0, 100);
   save(localStorage, "psst.friends", friends);
   save(sessionStorage, "psst.names", { ...load(sessionStorage, "psst.names", {}), [data.key]: { name: data.name, you: data.you } });
-  if (chat) { chat.friend = data.key; drawKeep(); drawPeek(null); }
+  if (chat) { chat.friend = data.key; drawKeep(); $("face").classList.add("seen"); }
   note(`You both chose to keep in touch. ${data.name} is in your friends now.`, 8000);
   drawFriends();
 });

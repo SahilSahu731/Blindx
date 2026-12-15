@@ -6,7 +6,7 @@ import mongoose from "mongoose";
 import { Server } from "socket.io";
 import { io as connect } from "socket.io-client";
 
-import { DARES, DRAWINGS, FULL, PAIRS, ROUNDS } from "../../../public/psst/games.js";
+import { DARES, DRAWINGS, FAVS, PAIRS, ROUNDS } from "../../../public/psst/games.js";
 import { QUESTIONS, TAPS } from "../../../public/psst/questions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
 import { saysMinor, scan } from "../pile/safety.js";
@@ -150,7 +150,7 @@ live("a question for socials can be rejected or taken back, and nobody can keep 
 });
 
 test("everything the games say would be allowed in the chat", () => {
-  for (const text of [...PAIRS.flat(), ...[DARES, DRAWINGS, QUESTIONS].flatMap((each) => Object.values(each).flat())]) { assert.equal(scan(text), null, text); assert.ok(!saysMinor(text), text); }
+  for (const text of [...PAIRS.flat(), ...FAVS.map(([, name]) => `What's your fav ${name}?`), ...[DARES, DRAWINGS, QUESTIONS].flatMap((each) => Object.values(each).flat())]) { assert.equal(scan(text), null, text); assert.ok(!saysMinor(text), text); }
   assert.ok(PAIRS.every((pair) => pair.length === 2 && pair.every((side) => side.includes(" "))), "an emoji, a space, then words");
 });
 
@@ -217,33 +217,6 @@ live("a drawing is shared, survives a reload, and goes with a report", async () 
   assert.ok((await again.ask("report", { reason: "sexual" })).ok);
   const [{ drawing }] = await PsstReport.find().lean();
   assert.deepEqual(drawing, [{ by: "reported", points: [10, 20, 30, 40] }, { by: "reporter", points: [1, 2, 3, 4] }]);
-});
-
-live("the blindfolds only drop when both want it, and nothing shows before", async () => {
-  const [a, b, met] = await pair();
-  assert.deepEqual(met.peek, { points: 0, ready: false, waiting: false, facts: null });
-  assert.equal((await a.ask("look", { kind: "name", text: "Asha" })).code, "EARLY");
-  for (let i = 0; i < 3; i += 1) await a.ask("say", { text: "hello" });
-  await wait(50);
-  assert.equal(a.inbox.peek, undefined, "talking to yourself doesn't count");
-  await b.ask("say", { text: "hi" });
-  assert.equal((await a.on("peek")).points, 1);
-  for (let points = 1; points < FULL; points = Math.min(FULL, points + 3)) {
-    await a.ask("play", { type: "draw" });
-    await a.ask("stroke", { line: 0, points: [1, 1] }); await b.ask("stroke", { line: 0, points: [2, 2] });
-    assert.ok((await b.ask("finish")).ok);
-    assert.equal((await a.on("peek")).points, Math.min(FULL, points + 3));
-  }
-  for (const [kind, text] of [["age", "abc"], ["age", "900"], ["name", "call 9876543210"], ["work", ""], ["work", "x".repeat(61)]]) assert.equal((await a.ask("look", { kind, text })).code, "FACT", text);
-  assert.ok((await a.ask("look", { kind: "name", text: "Asha" })).ok);
-  b.inbox.peek = [];
-  await a.ask("look", { kind: "name", text: "Ashu" });
-  const waiting = await b.on("peek");
-  assert.deepEqual([waiting.waiting, waiting.ready, waiting.facts], [true, false, null]);
-  a.inbox.peek = [];
-  assert.ok((await b.ask("look", { kind: "age", text: "27" })).ok);
-  assert.deepEqual((await a.on("peek")).facts, { mine: { kind: "name", text: "Ashu" }, theirs: { kind: "age", text: "27" } });
-  assert.equal((await a.ask("look", { kind: "work", text: "pirate" })).code, "ENDED");
 });
 
 before(async () => {

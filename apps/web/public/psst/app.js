@@ -1,6 +1,7 @@
 import { COUNTRIES, ownCountry } from "./countries.js";
 import { FAVS, ROUNDS } from "./games.js";
 import { makeGlobe } from "./globe.js";
+import { record, shrink, upload } from "./media.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
@@ -63,10 +64,73 @@ const seedOf = (name) => hash(name) % 1e9;
 
 const TINTS = ["#ffd0e0", "#fff0a8", "#d3f1ff", "#cdf5d7", "#ffddb8", "#e6dcff"];
 
+/* ---------- photos and voice messages ---------- */
+// What this page has loaded: message number → where the file is. A new chat starts empty.
+let files = new Map(); let opened = new Set();
+const forgetFiles = () => { for (const url of files.values()) void url.then((each) => each && URL.revokeObjectURL(each)); files = new Map(); opened = new Set(); quietVoice(); };
+const fileOf = (n) => {
+  if (!files.has(n)) {
+    files.set(n, ask("fetch", { n }).then((answer) => {
+      if (!answer.ok) { if (answer.code !== "EXPIRED") files.delete(n); return null; }
+      return URL.createObjectURL(new Blob([answer.data], { type: answer.type }));
+    }));
+  }
+  return files.get(n);
+};
+const clockOf = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+let playing = null; // one voice at a time
+const quietVoice = () => { playing?.stop(); playing = null; };
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500Z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.500h4.200v15H6ZM13.800 4.500H18v15h-4.200Z"/></svg>';
+const fillPhoto = (li, { mine, n, url, size }) => {
+  li.classList.add("photo");
+  const button = document.createElement("button"); button.type = "button"; const img = document.createElement("img"); const hint = document.createElement("span");
+  // The space is right before the photo is, so the chat doesn't jump.
+  const scale = Math.min(1, 260 / size[0], 300 / size[1]); button.style.width = `${Math.max(120, Math.round(size[0] * scale))}px`; button.style.aspectRatio = `${size[0]} / ${size[1]}`;
+  img.alt = mine ? "Your photo" : "Their photo"; button.append(img, hint); li.append(button);
+  const cover = (on) => { button.classList.toggle("covered", on); hint.textContent = on ? "Tap to see" : ""; button.ariaLabel = on ? "Photo. Tap to see it" : "Open the photo"; };
+  cover(!mine && !opened.has(n));
+  Promise.resolve(url ?? fileOf(n)).then((each) => { if (each) img.src = each; else { hint.textContent = "This photo is gone"; button.disabled = true; } });
+  button.onclick = (event) => {
+    event.stopPropagation(); if (!img.src) return;
+    // Strangers send all sorts of things, so nothing shows until they choose to look.
+    if (button.classList.contains("covered")) { cover(false); opened.add(n); return; }
+    showPhoto(img.src);
+  };
+};
+const fillVoice = (li, { mine, n, url, seconds, shape }) => {
+  li.classList.add("voice");
+  const button = document.createElement("button"); button.type = "button"; const wave = document.createElement("span"); const time = document.createElement("small");
+  wave.className = "wave"; wave.ariaHidden = "true"; time.textContent = clockOf(seconds);
+  wave.append(...(shape?.length ? shape : [50]).map((level) => { const bar = document.createElement("i"); bar.style.height = `${Math.max(12, level)}%`; return bar; }));
+  const draw = (on, done = 0) => {
+    button.innerHTML = on ? PAUSE : PLAY; button.ariaLabel = `${on ? "Pause" : "Play"} ${mine ? "your" : "their"} voice message, ${seconds} seconds`;
+    [...wave.children].forEach((bar, i, all) => bar.classList.toggle("heard", done * all.length > i));
+  };
+  let audio; let timer;
+  const stop = () => { audio?.pause(); clearInterval(timer); draw(false, audio && !audio.ended ? audio.currentTime / seconds : 0); };
+  button.onclick = async (event) => {
+    event.stopPropagation();
+    if (playing?.li === li) { quietVoice(); return; }
+    quietVoice(); const me = { li, stop }; playing = me;
+    const src = audio?.src ?? await (url ?? fileOf(n));
+    if (playing !== me) return;
+    if (!src) { playing = null; time.textContent = "Gone"; button.disabled = true; return; }
+    if (!audio) { audio = new Audio(src); audio.onended = () => { if (playing === me || playing?.li === li) quietVoice(); time.textContent = clockOf(seconds); }; }
+    try { await audio.play(); } catch { if (playing === me) playing = null; draw(false); note("This browser can't play that voice message.", 5000); return; }
+    if (playing !== me) { audio.pause(); return; }
+    draw(true, audio.currentTime / seconds);
+    timer = setInterval(() => { draw(true, audio.currentTime / seconds); time.textContent = clockOf(audio.currentTime); }, 100);
+  };
+  draw(false); li.append(button, wave, time);
+};
+const fill = (li, media) => (media.kind === "photo" ? fillPhoto : fillVoice)(li, media);
+
 /* ---------- messages ---------- */
-const slip = ({ text, mine, n, marks }) => {
+const slip = ({ text, mine, n, marks, media, url }) => {
   const li = document.createElement("li");
   li.textContent = text; li.dir = "auto";
+  if (media) fill(li, { ...media, mine, n, url });
   // One to three emoji and nothing else are shown big.
   if (/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{RI}\u200d\ufe0f\s]+$/u.test(text) && [...new Intl.Segmenter().segment(text.replace(/\s/g, ""))].length < 4) li.classList.add("big3");
   if (mine) li.classList.add("mine"); else li.style.backgroundColor = TINTS[hash(chat.them) % TINTS.length];
@@ -127,7 +191,7 @@ $("log").onclick = (event) => { if (event.pointerType !== "mouse") { const li = 
 // Holding works too, instead of the phone's own menu.
 $("log").oncontextmenu = (event) => { if (event.pointerType === "touch" && lineOf(event)) { event.preventDefault(); showMarks(lineOf(event)); } };
 $("log").onscroll = hideMarks;
-$("log").onkeydown = (event) => { const li = lineOf(event); if (li && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); showMarks(li); $("marks").firstChild.focus(); } };
+$("log").onkeydown = (event) => { if (event.target.closest(".photo button,.voice button")) return; const li = lineOf(event); if (li && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); showMarks(li); $("marks").firstChild.focus(); } };
 $("marks").onkeydown = (event) => { if (event.key === "Escape") { const li = marking; hideMarks(); li?.focus(); } };
 document.addEventListener("pointerdown", (event) => { if (marking && !event.target.closest("#marks,#log")) hideMarks(); });
 
@@ -192,6 +256,7 @@ const openChat = async (data, fresh) => {
   // A drawing made from their made-up name. The blindfold stays on until you keep each other.
   $("face").innerHTML = face(seedOf(chat.them)); $("face").classList.toggle("seen", Boolean(data.friend));
   hush(); hideMarks(); $("log").replaceChildren(); $("text").value = ""; showEmojis(false); drawIdeas();
+  if (fresh) forgetFiles(); else quietVoice();
   data.said.forEach(slip);
   chat.game = null; hideStage(); drawGame(data.game, fresh);
   if (data.swapped) drawSwapped(data.swapped);
@@ -290,7 +355,7 @@ const sure = (id, act) => {
 const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
-  chat.over = true; chat.away = false; status();
+  chat.over = true; chat.away = false; status(); stopRecording(); if (choosing) $("big").close();
   drop(); showMenu(false); showGames(false); showFavs(false); hideStage();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
@@ -679,7 +744,7 @@ socket.on("noswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them}
 socket.on("swapped", (data) => { if (chat && !chat.over) { chat.swap = null; drawSwapped(data); ping(`(!) ${chat.them} gave you their social`); } });
 socket.on("typing", () => { if (!chat || chat.over) return; showDots(); });
 socket.on("reacted", ({ n, emoji }) => { const li = $("log").querySelector(`[data-n="${n}"]`); if (li && chat && !chat.over) drawMarks(li, { theirs: emoji }); });
-socket.on("said", (data) => { if (!chat || chat.over) return; hush(); note(""); slip({ ...data, mine: false }); swapIdea(data.text); ping(`(!) ${chat.them} wrote back`); });
+socket.on("said", (data) => { if (!chat || chat.over) return; hush(); note(""); slip({ ...data, mine: false }); swapIdea(data.text); ping(`(!) ${chat.them} ${data.media ? `sent a ${data.media.kind === "photo" ? "photo" : "voice message"}` : "wrote back"}`); });
 socket.on("away", () => { if (chat) { chat.away = true; hush(); status(); note(awayText()); } });
 socket.on("back", () => { if (chat) { chat.away = false; status(); note(`${chat.them} is back.`, 2500); } });
 socket.on("over", () => closeChat(`${chat?.them} left`));
@@ -853,6 +918,57 @@ const send = async (text) => {
   if (answer.code === "ADULTS") { closeChat("This chat has ended", answer.error); return; }
   if (!$("text").value) $("text").value = text;
   note(fail(answer), 7000);
+};
+// A photo is shown once more before it goes.
+let choosing = null;
+const showPhoto = (src, made = null) => {
+  choosing = made; $("bigi").src = src; $("bigi").alt = made ? "The photo you picked" : "The photo";
+  for (const id of ["bigh", "bigp", "bigo"]) $(id).hidden = !made;
+  $("big").querySelector("[data-close]").textContent = made ? "Cancel" : "Close"; $("big").showModal();
+};
+$("big").onclose = () => { choosing = null; };
+$("big").onclick = (event) => { if (event.target === $("big")) $("big").close(); };
+const share = async (made, about) => {
+  const now = chat; const url = URL.createObjectURL(made.blob);
+  const li = slip({ text: "", mine: true, media: about, url }); li.classList.add("sending");
+  const answer = await upload(ask, made.blob, about);
+  li.classList.remove("sending");
+  if (answer.ok) { li.dataset.n = answer.n; if (chat === now) files.set(answer.n, Promise.resolve(url)); return; }
+  li.remove(); URL.revokeObjectURL(url); if (chat === now && !chat.over) note(fail(answer), 6000);
+};
+const choosePhoto = async (file) => {
+  const now = chat; if (!file || !chat || chat.over) return;
+  try { const made = await shrink(file); if (chat === now && !chat.over) showPhoto(URL.createObjectURL(made.blob), made); } catch { note("We couldn't open that picture. Try a different one.", 5000); }
+};
+$("photo").onclick = () => { showEmojis(false); $("file").click(); };
+$("file").onchange = () => { const [file] = $("file").files; $("file").value = ""; void choosePhoto(file); };
+$("text").onpaste = (event) => { const file = [...event.clipboardData.files].find((each) => each.type.startsWith("image/")); if (file) { event.preventDefault(); void choosePhoto(file); } };
+$("bigo").onclick = () => { const made = choosing; $("big").close(); if (made && chat && !chat.over) void share(made, { kind: "photo", size: made.size }); };
+
+let recording = null; let starting = false;
+const drawRecording = (on) => { $("say").classList.toggle("recording", on); $("rec").hidden = $("recgo").hidden = !on; $("rect").textContent = "0:00"; $("recw").replaceChildren(); };
+const stopRecording = () => { starting = false; recording?.cancel(); recording = null; drawRecording(false); };
+$("mic").onclick = async () => {
+  if (starting || recording || !chat || chat.over) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { note("Voice only works on a secure page (https).", 6000); return; }
+  const now = chat; starting = true; showEmojis(false); quietVoice();
+  try {
+    const made = await record((seconds, loud) => {
+      $("rect").textContent = clockOf(seconds);
+      const bar = document.createElement("i"); bar.style.height = `${Math.max(10, Math.round(loud * 100))}%`; $("recw").append(bar); if ($("recw").children.length > 160) $("recw").firstChild.remove();
+      if (Date.now() - (typing || 0) > 2500) { typing = Date.now(); socket.emit("typing"); }
+    });
+    if (!starting || chat !== now || chat.over) { made.cancel(); return; }
+    recording = made; drawRecording(true); $("recgo").focus();
+  } catch (error) { note(error?.name === "NotAllowedError" ? "Allow the microphone in your browser to send a voice message." : "We couldn't find a microphone.", 6000); } finally { starting = false; }
+};
+$("recx").onclick = () => { stopRecording(); $("mic").focus(); };
+$("recgo").onclick = async () => {
+  const made = recording; if (!made) return;
+  recording = null; drawRecording(false); typing = 0; const now = chat; const voice = await made.finish();
+  if (chat !== now || chat.over) return;
+  if (voice.length < 0.7 || !voice.blob.size) { note("That was too short.", 3000); return; }
+  void share(voice, { kind: "voice", seconds: voice.seconds, shape: voice.shape });
 };
 $("text").oninput = () => { const now = Date.now(); if ($("text").value.trim() && now - (typing || 0) > 2500) { typing = now; socket.emit("typing"); } };
 $("report2").onclick = () => $("report").click();

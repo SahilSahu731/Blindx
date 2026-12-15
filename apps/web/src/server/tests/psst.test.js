@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { Server } from "socket.io";
 import { io as connect } from "socket.io-client";
 
+import { trim } from "../psst/media.js";
 import { DARES, DRAWINGS, FAVS, PAIRS, ROUNDS } from "../../../public/psst/games.js";
 import { QUESTIONS, TAPS } from "../../../public/psst/questions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
@@ -219,6 +220,65 @@ live("a drawing is shared, survives a reload, and goes with a report", async () 
   assert.deepEqual(drawing, [{ by: "reported", points: [10, 20, 30, 40] }, { by: "reporter", points: [1, 2, 3, 4] }]);
 });
 
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(150_000, 7)]);
+const VOICE = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(5000, 9)]);
+let uploads = 0;
+const share = async (one, data, about) => {
+  const id = (uploads += 1);
+  for (let at = 0; ; at += 60_000) {
+    const last = at + 60_000 >= data.length;
+    const answer = await one.ask("share", { id, kind: about.kind, part: data.subarray(at, at + 60_000), last, ...(last ? about : {}) });
+    if (!answer.ok || last) return answer;
+  }
+};
+const PHOTO = { kind: "photo", size: [640, 480] };
+
+live("photos and voice arrive whole, only for the two of them, and go with a report", async () => {
+  const [a, b] = await pair();
+  const sent = await share(a, JPEG, PHOTO);
+  assert.ok(sent.ok);
+  const said = await b.on("said");
+  assert.deepEqual(said, { n: sent.n, text: "", media: PHOTO }, "the file itself is not pushed to them");
+  const got = await b.ask("fetch", { n: sent.n });
+  assert.equal(got.type, "image/jpeg");
+  assert.ok(JPEG.equals(got.data));
+  const voice = { kind: "voice", seconds: 4, shape: [10, 100] };
+  const spoken = await share(b, VOICE, voice);
+  assert.deepEqual((await a.on("said")).media, voice);
+  assert.equal((await a.ask("fetch", { n: spoken.n })).type, "audio/webm");
+  const [c] = await pair();
+  assert.equal((await c.ask("fetch", { n: sent.n })).code, "EXPIRED", "someone in another chat gets nothing");
+  a.socket.disconnect();
+  const again = await visitor("10.9.9.5", { token: a.hello.token });
+  assert.deepEqual(again.hello.chat.said.map(({ media, mine }) => [media.kind, mine]), [["photo", true], ["voice", false]]);
+  await PsstReport.deleteMany({});
+  assert.ok((await b.ask("report", { reason: "sexual" })).ok);
+  const [saved] = await PsstReport.find().lean();
+  assert.deepEqual(saved.messages, [{ by: "reported", text: "[photo]" }, { by: "reporter", text: "[voice message]" }]);
+  assert.deepEqual(saved.media.map(({ kind, type }) => [kind, type]), [["photo", "image/jpeg"]], "only what the reported person sent");
+  assert.ok(JPEG.equals(saved.media[0].data.buffer));
+  assert.equal((await b.ask("fetch", { n: sent.n })).code, "EXPIRED", "gone with the chat");
+});
+
+live("files that are not what they say, or too big, or too many, are refused", async () => {
+  const [a, b] = await pair();
+  assert.equal((await share(a, Buffer.from("<svg onload=alert(1)>"), PHOTO)).code, "FILE");
+  assert.equal((await share(a, JPEG, { kind: "voice", seconds: 3 })).code, "FILE");
+  assert.equal((await share(a, VOICE, { kind: "voice" })).code, "FILE", "no length");
+  assert.equal((await share(a, VOICE, { kind: "voice", seconds: 900 })).code, "INVALID");
+  assert.equal((await share(a, Buffer.concat([JPEG, Buffer.alloc(700_000)]), PHOTO)).code, "FILE");
+  for (const part of ["text", Buffer.alloc(0)]) assert.equal((await b.ask("share", { id: 1, kind: "photo", part, last: true, size: [1, 1] })).code, "INVALID");
+  let code;
+  for (let i = 0; i < 7; i += 1) ({ code } = await share(b, VOICE, { kind: "voice", seconds: 1 }));
+  assert.equal(code, "SLOW");
+});
+
+test("a chat only holds on to the newest files", () => {
+  const log = Array.from({ length: 12 }, (_, n) => ({ n, media: { kind: "voice", data: VOICE } }));
+  trim(log);
+  assert.deepEqual(log.filter(({ media }) => media.data).map(({ n }) => n), [4, 5, 6, 7, 8, 9, 10, 11]);
+});
+
 before(async () => {
   if (!uri) return;
   assert.match(uri, /pile_test/);
@@ -362,7 +422,7 @@ live("a report keeps the messages for a reviewer, and three people's reports sto
   assert.equal((await bad.find()).code, "BLOCKED");
   const saved = await PsstReport.find().lean();
   assert.equal(saved.length, 3);
-  assert.deepEqual(Object.keys(saved[0]).sort(), ["_id", "day", "drawing", "expiresAt", "messages", "reason"], "no identity is stored");
+  assert.deepEqual(Object.keys(saved[0]).sort(), ["_id", "day", "drawing", "expiresAt", "media", "messages", "reason"], "no identity is stored");
   assert.deepEqual(saved[0].messages.at(-1), { by: "reported", text: "something unkind" });
   assert.equal(blockReported(saved[0]._id), true);
   assert.equal(blockReported("nope"), false);

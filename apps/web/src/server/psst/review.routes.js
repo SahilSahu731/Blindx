@@ -26,8 +26,14 @@ const handle = (work) => async (req, res) => {
 
 router.get("/", handle(async () => {
   const now = { expiresAt: { $gt: new Date() } };
-  const [rows, count] = await Promise.all([PsstReport.find(now).sort({ day: -1, _id: 1 }).limit(50).lean(), PsstReport.countDocuments(now)]);
-  return [200, { count, reports: rows.map(({ _id, reason, messages, drawing = [], day }) => ({ id: _id, reason, messages, drawing, day, canBlock: isActive(_id) })) }];
+  const [rows, count] = await Promise.all([PsstReport.find(now, { "media.data": 0 }).sort({ day: -1, _id: 1 }).limit(50).lean(), PsstReport.countDocuments(now)]);
+  return [200, { count, reports: rows.map(({ _id, reason, messages, drawing = [], media = [], day }) => ({ id: _id, reason, messages, drawing, media: media.map(({ kind }) => kind), day, canBlock: isActive(_id) })) }];
+}));
+// One photo or voice message, only when a reviewer asks to see it.
+router.get("/:id/media/:at", handle(async (req) => {
+  const report = await PsstReport.findById(id.parse(req.params.id), { media: 1 }).lean();
+  const media = report?.media?.[z.coerce.number().int().min(0).max(9).parse(req.params.at)];
+  return media ? [200, { type: media.type, data: media.data.toString("base64") }] : [404, { error: "This report is already gone." }];
 }));
 router.post("/:id", handle(async (req) => {
   const reportId = id.parse(req.params.id);

@@ -8,6 +8,7 @@ import { REACTIONS } from "../../../public/psst/reactions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
 import { normalize, saysMinor, scan } from "../pile/safety.js";
 import { MOVES, startGame, TYPES, viewGame } from "./games.js";
+import { collect, forReport, NAMES, SECONDS, trim, typeOf } from "./media.js";
 import PsstReport, { REASONS } from "./report.model.js";
 
 // Everything here lives in this process's memory and is gone when people leave. It also
@@ -36,6 +37,12 @@ const SHAPES = {
     from: country, to: z.union([country, z.literal("any")]), adult: z.literal(true),
   }).strict(),
   say: z.object({ text: z.string().max(2000) }).strict(),
+  share: z.object({
+    id: z.number().int().min(0), kind: z.enum(["photo", "voice"]), part: z.instanceof(Buffer).refine((part) => part.length > 0), last: z.boolean(),
+    seconds: z.number().int().min(1).max(SECONDS).optional(), shape: z.array(z.number().int().min(0).max(100)).max(40).optional(),
+    size: z.tuple([z.number().int().min(1).max(4000), z.number().int().min(1).max(4000)]).optional(),
+  }).strict(),
+  fetch: z.object({ n: z.number().int().positive() }).strict(),
   react: z.object({ n: z.number().int().positive(), emoji: z.enum(REACTIONS).nullable() }).strict(),
   swap: z.object({ want: z.array(app).max(Object.keys(APPS).length) }).strict(),
   swapback: z.object({ give: given }).strict(),
@@ -58,6 +65,8 @@ const REFUSED = {
   BLOCKED: "You can't join right now. Try again tomorrow.",
   GONE: "They aren't here any more.",
   OLD: "That message is too old to react to.",
+  FILE: "That one couldn't be sent. Try a different one.",
+  EXPIRED: "That one isn't here any more.",
   USERNAME: "Use the username or the link to your profile. WhatsApp needs the full number with country code.",
   ASKED: "You've asked a few times already. Give it some time.",
   PLAYING: "Finish this game first, or stop it.",
@@ -106,6 +115,9 @@ const move = (name, limit) => (person, data) => {
   else tellGame(chat);
 };
 
+// Everything about a photo or voice message except the file itself, which is fetched on its own.
+const shown = (media) => (media ? { kind: media.kind, seconds: media.seconds, shape: media.shape, size: media.size } : undefined);
+
 /** What one person sees of the chat: a made-up name and a country, never who the other is. */
 const view = (person) => {
   const { chat } = person;
@@ -115,7 +127,7 @@ const view = (person) => {
     country: chat.friend ? null : chat.countries.get(them), mode: chat.mode, age: Date.now() - chat.began,
     game: viewGame(chat, person),
     friend: chat.friend, kept: chat.keep.has(person),
-    said: chat.log.map(({ by, n, text, marks }) => ({ n, text, mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
+    said: chat.log.map(({ by, n, text, media, marks }) => ({ n, text, media: shown(media), mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
     swap: chat.swap && { mine: chat.swap.by === person, want: chat.swap.want },
     swapped: chat.given && { theirs: chat.given.get(them), yours: chat.given.get(person) },
   };
@@ -142,7 +154,7 @@ const end = (person, why = "left") => {
   const { chat } = person;
   if (!chat) return;
   const them = other(person);
-  for (const one of chat.people) Object.assign(one, { chat: null, last: chat });
+  for (const one of chat.people) Object.assign(one, { chat: null, last: chat, upload: null });
   person.avoid.set(them, Date.now() + 5 * MINUTE);
   send(them, "over", { why });
 };
@@ -220,6 +232,27 @@ const ACTIONS = {
     chat.log = [...chat.log, { by: person, n: chat.count += 1, text, marks: new Map() }].slice(-LOG);
     send(other(person), "said", { n: chat.count, text });
     return { n: chat.count, text };
+  },
+  // A photo or a voice message, piece by piece. The page shrinks photos first, which also drops where they were taken.
+  share(person, { seconds, shape, size, ...piece }) {
+    const { chat } = person;
+    if (!chat) { person.upload = null; throw new Refusal("GONE"); }
+    if (person.upload?.id !== piece.id && tooMany(person, "share", 6, MINUTE)) throw new Refusal("SLOW");
+    const data = collect(person, piece);
+    if (data === null) return undefined;
+    const type = data && typeOf(piece.kind, data);
+    if (!type || (piece.kind === "voice" ? !seconds : !size)) throw new Refusal("FILE");
+    const media = { kind: piece.kind, type, data, seconds, shape, size };
+    chat.log = [...chat.log, { by: person, n: chat.count += 1, text: "", media, marks: new Map() }].slice(-LOG);
+    trim(chat.log);
+    send(other(person), "said", { n: chat.count, text: "", media: shown(media) });
+    return { n: chat.count };
+  },
+  fetch(person, { n }) {
+    const media = person.chat?.log.find((one) => one.n === n)?.media;
+    if (!media?.data) throw new Refusal("EXPIRED");
+    if (tooMany(person, "fetch", 40, MINUTE)) throw new Refusal("SLOW");
+    return { type: media.type, data: media.data };
   },
   // One each per message. Choosing again changes it, null takes it away.
   react(person, { n, emoji }) {
@@ -322,7 +355,8 @@ const ACTIONS = {
     if (!chat) throw new Refusal("GONE");
     if (tooMany(person, "report", 5, 60 * MINUTE)) throw new Refusal("SLOW");
     const them = chat.people.find((one) => one !== person);
-    const messages = chat.log.map(({ by, text }) => ({ by: by === person ? "reporter" : "reported", text }));
+    const messages = chat.log.map(({ by, text, media }) => ({ by: by === person ? "reporter" : "reported", text: media ? NAMES[media.kind] : text }));
+    const media = forReport(chat.log, them);
     // Both hands are on a drawing, so a reviewer sees who drew which line.
     const drawing = (chat.board ?? []).map(({ by, points }) => ({ by: by === person ? "reporter" : "reported", points }));
     if (person.chat) end(person);
@@ -330,7 +364,7 @@ const ACTIONS = {
     person.avoid.set(them, Infinity);
     if (chat.friend) leaveFriend(person, chat.friend);
     const now = Date.now();
-    const saved = await PsstReport.create({ reason, messages, drawing, day: new Date(now).toISOString().slice(0, 10), expiresAt: new Date(now + 30 * DAY) });
+    const saved = await PsstReport.create({ reason, messages, drawing, media, day: new Date(now).toISOString().slice(0, 10), expiresAt: new Date(now + 30 * DAY) });
     suspects.set(saved._id, them.mark);
     // Three different addresses reporting one person in a day is enough to stop them without waiting for a reviewer.
     const from = (reporters.get(them.mark) || new Set()).add(person.mark);
@@ -338,7 +372,7 @@ const ACTIONS = {
     if (from.size >= REPORTS_TO_BLOCK) block(them.mark);
   },
 };
-const SHAPE = { play: "play", choose: "choose", dare: "dare", cheer: "cheer", stroke: "stroke", find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
+const SHAPE = { share: "share", fetch: "fetch", play: "play", choose: "choose", dare: "dare", cheer: "cheer", stroke: "stroke", find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
 
 export function openPsst(io) {
   const room = io.of("/psst");

@@ -18,6 +18,17 @@ const REASONS: Record<ChatReport["reason"], string> = {
   other: "Something else",
 };
 
+/** Stays closed until a reviewer chooses to open it. */
+function Evidence({ id, at, kind }: { id: string; at: number; kind: "photo" | "voice" }) {
+  const open = useMutation({
+    mutationFn: () => psstReview.media(id, at),
+    onError: () => toast.error("That couldn't be opened. Try again."),
+  });
+  if (!open.data) return <Button size="sm" variant="outline" disabled={open.isPending} onClick={() => open.mutate()}>{kind === "photo" ? "Show photo" : "Play voice message"}</Button>;
+  // eslint-disable-next-line @next/next/no-img-element -- a private data URL, nothing to optimise
+  return kind === "photo" ? <img src={open.data} alt="Sent by the reported person" className="max-h-80 rounded-md border" /> : <audio src={open.data} controls autoPlay aria-label="Sent by the reported person" />;
+}
+
 export default function PsstReportsPage() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ["psst-reports"], queryFn: psstReview.list, refetchInterval: 30_000 });
@@ -34,7 +45,7 @@ export default function PsstReportsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Psst chat reports</h1>
-        <p className="text-muted-foreground">Each report holds the last 30 messages and the last drawing of one chat and is deleted after 30 days. Nobody here can see who either person was. Three reports from different people block someone automatically until the next day.</p>
+        <p className="text-muted-foreground">Each report holds the last 30 messages of one chat, the last drawing, and the last 3 photos or voice messages from the reported person, and is deleted after 30 days. Nobody here can see who either person was. Three reports from different people block someone automatically until the next day.</p>
       </div>
       {query.isLoading && <p>Loading reports…</p>}
       {query.isError && <p role="alert">The reports could not be loaded. <Button size="sm" variant="outline" onClick={() => void query.refetch()}>Try again</Button></p>}
@@ -55,6 +66,12 @@ export default function PsstReportsPage() {
                   </li>
                 ))}
               </ul>
+              {report.media.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">The last photos and voice messages from the reported person. They may be upsetting.</p>
+                  <div className="flex flex-wrap items-start gap-2">{report.media.map((kind, at) => <Evidence key={at} id={report.id} at={at} kind={kind} />)}</div>
+                </div>
+              )}
               {report.drawing.length > 0 && (
                 <figure>
                   <svg viewBox="0 0 1000 560" role="img" aria-label="What they drew together" className="w-full rounded-md border bg-white" fill="none" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">

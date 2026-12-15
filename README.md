@@ -44,9 +44,14 @@ can knock when both are online.
 Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
 Truth or dare and Draw together. Favs sends "What's your fav …?" as a normal message.
 
+Photos and voice messages (`src/server/psst/media.js`, `public/psst/media.js`) travel in pieces under the
+socket's size limit and stay in memory, the newest eight per chat. The page redraws photos smaller, which
+drops their location, and they stay blurred until tapped. Recording needs https (or localhost).
+Nothing checks what a photo shows: add a scanning service before opening this to the public.
+
 The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,
 chats and blocks live in memory, so run **one process only**, and a restart ends every chat.
-Messages are never logged or saved, except that a report stores the last 30 and the last shared drawing for reviewers at
+Messages are never logged or saved, except that a report stores the last 30, the last shared drawing, and the last three photos or voice messages from the reported person for reviewers at
 `/admin-dashboard/psst` for 30 days. Blocks use a hash of the address with a key that changes
 daily. Links and contact details are refused in messages until both people keep each other. "Get social"
 asks for a username; the other person picks what to give or rejects, and usernames are never saved or reported. The 18+ check

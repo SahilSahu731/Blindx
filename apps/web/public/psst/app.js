@@ -716,7 +716,9 @@ const look = async () => {
   $("waitb").classList.remove("off"); $("met").hidden = true; $("widen").hidden = true; clearTimeout(patience);
   if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = false; }, 12_000);
   $("waith").focus({ preventScroll: true });
-  const answer = await ask("find", { ...seek, adult: true });
+  const first = !load(localStorage, "psst.counted", false);
+  const answer = await ask("find", { ...seek, adult: true, ...(first ? { first } : {}) });
+  if (answer.ok && first) save(localStorage, "psst.counted", true);
   if (answer.ok || screen !== "wait") return;
   home(); $("err").textContent = fail(answer);
 };
@@ -733,7 +735,7 @@ const reveal = () => {
 setTimeout(reveal, 3000);
 socket.on("hello", (data) => {
   reveal();
-  save(sessionStorage, "psst.token", data.token); count(data.here);
+  save(sessionStorage, "psst.token", data.token); count(data.here, data.total);
   if (friends.length) ask("friends", { keys: friends.map((friend) => friend.key) });
   if (data.chat) openChat(data.chat, false);
   else if (screen === "chat") closeChat("This chat has ended", "The connection dropped for too long.");
@@ -743,7 +745,7 @@ socket.on("hello", (data) => {
 });
 socket.on("connect_error", (error) => {
   reveal();
-  $("here").textContent = "";
+  sayHere("");
   if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "Psst is closed for now. Come back soon." : "We can't reach Psst right now. Still trying."; }
 });
 socket.on("connect", () => { if (screen === "home") $("err").textContent = ""; });
@@ -751,12 +753,29 @@ socket.on("disconnect", (reason) => {
   if (reason === "io server disconnect") { if (screen === "chat") closeChat("This chat moved", "It's open somewhere else now."); else { home(); $("err").textContent = "Psst is open in another tab now."; } return; }
   if (screen === "chat" && !chat.over) note("Your connection dropped. Reconnecting…");
 });
-const count = (here) => {
+// The dot is only for the live number, not for messages in the same place.
+const sayHere = (text, live = false) => { $("here").textContent = text; $("here").classList.toggle("live", live); };
+let joined = 0; let climbing;
+const drawTotal = (total) => {
+  if (!total || total === joined) return;
+  const from = joined; joined = total; $("total").hidden = false; cancelAnimationFrame(climbing);
+  const write = (n) => { $("total").textContent = `${n.toLocaleString()} joined`; };
+  if (calm.matches || document.hidden) { write(total); return; }
+  const began = performance.now();
+  const climb = (time) => {
+    const done = Math.min(1, Math.max(0, (time - began) / 900)); write(Math.round(from + (total - from) * (1 - (1 - done) ** 3)));
+    if (done < 1) climbing = requestAnimationFrame(climb);
+  };
+  write(from); climbing = requestAnimationFrame(climb);
+  // A window in the background may draw no frames at all.
+  setTimeout(() => { if (joined === total) write(total); }, 1000);
+};
+const count = (here, total) => {
   const crowded = online > 1;
-  online = here; $("here").textContent = here > 1 ? `${here} here now` : "Just you for now";
+  online = here; sayHere(here > 1 ? `${here} here now` : "Just you for now", true); drawTotal(total);
   if (screen === "wait" && !chat && (online > 1) !== crowded) waiting();
 };
-socket.on("online", (data) => count(data.here));
+socket.on("online", (data) => count(data.here, data.total));
 socket.on("met", (data) => openChat(data, true));
 let typing;
 socket.on("game", (data) => {
@@ -828,8 +847,8 @@ socket.on("knocked", (data) => {
   $("knock").hidden = false; ping(`(!) ${friend.name} is knocking`);
   setTimeout(() => { if (knocking === data.key) hideKnock(); }, 60_000);
 });
-socket.on("busy", (data) => { const friend = friends.find((one) => one.key === data.key); if (friend) { drawFriends(); $("here").textContent = `${friend.name} can't talk right now`; } });
-$("yes").onclick = async () => { const own = knocking; $("list").close(); hideKnock(); const answer = await ask("answer", { key: own, yes: true }); if (!answer.ok) { $("here").textContent = fail(answer); } };
+socket.on("busy", (data) => { const friend = friends.find((one) => one.key === data.key); if (friend) { drawFriends(); sayHere(`${friend.name} can't talk right now`); } });
+$("yes").onclick = async () => { const own = knocking; $("list").close(); hideKnock(); const answer = await ask("answer", { key: own, yes: true }); if (!answer.ok) { sayHere(fail(answer)); } };
 $("no").onclick = () => { ask("answer", { key: knocking, yes: false }); hideKnock(); };
 $("friends").onclick = () => { drawFriends(); $("list").showModal(); };
 
@@ -904,14 +923,40 @@ $("start").onsubmit = (event) => {
 $("widen").onclick = () => { seek = { ...seek, to: "any" }; look(); };
 $("stop").onclick = () => { ask("stop"); home(); };
 const INVITE = "Invite a friend";
+// The plane takes off from the button, with a puff of hearts and stars.
+const launch = (button) => {
+  if (calm.matches) return;
+  const plane = button.querySelector(".plane"); const box = plane.getBoundingClientRect(); const all = [];
+  const fly = plane.cloneNode(true); fly.setAttribute("class", "flying"); fly.style.left = `${box.left}px`; fly.style.top = `${box.top}px`; document.body.append(fly);
+  const far = Math.min(innerWidth * 0.75, innerWidth - box.left + 60);
+  all.push([fly, fly.animate([
+    { transform: "none" }, { transform: "translate(-10px,5px) rotate(-8deg)", offset: 0.14, easing: "ease-in" },
+    { transform: `translate(${far * 0.45}px,${-box.top * 0.35}px) scale(1.9) rotate(-6deg)`, offset: 0.6 }, { transform: `translate(${far}px,${-box.top - 80}px) scale(2.6) rotate(-24deg)` },
+  ], { duration: 1300, easing: "ease-in-out", fill: "forwards" })]);
+  for (let i = 0; i < 12; i += 1) {
+    const bit = document.createElement("i"); bit.className = "bit"; bit.ariaHidden = "true"; bit.textContent = ["💛", "💌", "✨", "💕"][i % 4];
+    bit.style.left = `${box.left}px`; bit.style.top = `${box.top}px`; document.body.append(bit);
+    const angle = -Math.PI * (0.08 + (i / 11) * 0.84); const reach = 70 + Math.random() * 70;
+    all.push([bit, bit.animate([
+      { transform: "scale(.2)", opacity: 0 }, { opacity: 1, offset: 0.2 },
+      { transform: `translate(${Math.cos(angle) * reach}px,${Math.sin(angle) * reach}px) scale(1) rotate(${Math.random() * 80 - 40}deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${Math.cos(angle) * reach * 1.1}px,${Math.sin(angle) * reach + 46}px) scale(.7)`, opacity: 0 },
+    ], { duration: 1100 + Math.random() * 400, delay: 120, easing: "ease-out", fill: "both" })]);
+  }
+  button.classList.add("away"); setTimeout(() => button.classList.remove("away"), 1500);
+  setTimeout(() => { for (const [one] of all) one.remove(); }, 1800);
+};
 for (const id of ["link", "link2"]) {
-  $(id).textContent = INVITE;
-  $(id).onclick = async () => {
+  const button = $(id); const label = button.querySelector("span"); let back;
+  const say = (text, done) => {
+    clearTimeout(back); label.textContent = text; button.classList.toggle("sent", done);
+    back = setTimeout(() => { label.textContent = INVITE; button.classList.remove("sent"); }, 3500);
+  };
+  button.onclick = async () => {
     const url = `${location.origin}/psst`;
     // Phones open their own share sheet; everything else copies the link.
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Psst.", url }); } catch { /* They closed it. */ } return; }
-    try { await navigator.clipboard.writeText(url); $(id).textContent = "Link copied"; } catch { $(id).textContent = `${location.host}/psst`; }
-    setTimeout(() => { $(id).textContent = INVITE; }, 4000);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Psst.", text: "Date someone you can't see.", url }); launch(button); say("Invite sent!", true); } catch { /* They closed it. */ } return; }
+    try { await navigator.clipboard.writeText(url); launch(button); say("Link copied!", true); } catch { say(`${location.host}/psst`, false); }
   };
 }
 

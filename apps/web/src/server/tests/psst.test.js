@@ -282,6 +282,21 @@ test("every file the page and its app info point to exists", async () => {
   for (const path of paths) await access(new URL(`../../../public${path}`, import.meta.url));
 });
 
+live("the total counts each new person once, and is only a number", async () => {
+  const { readTotal } = await import("../psst/total.model.js");
+  const before = await readTotal();
+  const [a, b] = [await visitor("10.77.0.1"), await visitor("10.77.0.2")];
+  await a.find({ first: true }); await a.find({ first: true }); await b.find();
+  await wait(150);
+  assert.equal(await readTotal(), before + 1);
+  for (let i = 0; i < 8; i += 1) await (await visitor("10.77.0.3")).find({ first: true });
+  await wait(150);
+  assert.equal(await readTotal(), before + 6, "one address can't push it up");
+  assert.equal((await visitor("10.77.0.4")).hello.total, before + 6);
+  const saved = await mongoose.connection.collection("psst_totals").find().toArray();
+  assert.deepEqual(saved, [{ _id: "people", count: before + 6 }]);
+});
+
 test("a chat only holds on to the newest files", () => {
   const log = Array.from({ length: 12 }, (_, n) => ({ n, media: { kind: "voice", data: VOICE } }));
   trim(log);

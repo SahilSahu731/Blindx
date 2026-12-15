@@ -10,6 +10,7 @@ import { normalize, saysMinor, scan } from "../pile/safety.js";
 import { MOVES, startGame, TYPES, viewGame } from "./games.js";
 import { collect, forReport, NAMES, SECONDS, trim, typeOf } from "./media.js";
 import PsstReport, { REASONS } from "./report.model.js";
+import { addOne, readTotal } from "./total.model.js";
 
 // Everything here lives in this process's memory and is gone when people leave. It also
 // means the site must run as a single process: two would not see each other's visitors.
@@ -34,7 +35,7 @@ const given = z.array(z.object({ app, name: z.string().max(400) }).strict()).max
 const SHAPES = {
   find: z.object({
     mode: z.enum(["date", "friend"]), me: z.enum(GENDERS), want: z.enum([...GENDERS, "any"]),
-    from: country, to: z.union([country, z.literal("any")]), adult: z.literal(true),
+    from: country, to: z.union([country, z.literal("any")]), adult: z.literal(true), first: z.boolean().optional(),
   }).strict(),
   say: z.object({ text: z.string().max(2000) }).strict(),
   share: z.object({
@@ -82,10 +83,12 @@ class Refusal extends Error { constructor(code) { super(code); this.code = code;
 let salt = crypto.randomBytes(32);
 let blocked = new Set();
 let reporters = new Map();
+let counted = new Map(); // mark → how many new people it brought today
+let total = 0;
 const people = new Map(); // resume token → person
 const presence = new Map(); // friend key → people here who hold it
 const suspects = new Map(); // report id → mark, so a reviewer can block someone they never see
-setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporters = new Map(); suspects.clear(); }, DAY).unref();
+setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporters = new Map(); counted = new Map(); suspects.clear(); }, DAY).unref();
 
 const addressOf = (socket) => String(socket.handshake.headers["x-forwarded-for"] || "").split(",").at(-1).trim() || socket.handshake.address || "";
 const markOf = (socket) => crypto.createHmac("sha256", salt).update(ipKeyGenerator(addressOf(socket))).digest("base64");
@@ -117,6 +120,16 @@ const move = (name, limit) => (person, data) => {
 
 // Everything about a photo or voice message except the file itself, which is fetched on its own.
 const shown = (media) => (media ? { kind: media.kind, seconds: media.seconds, shape: media.shape, size: media.size } : undefined);
+
+// Each browser says once that it's new. A shared address may bring a few people, but not hundreds.
+const NEW_A_DAY = 5;
+const welcome = async (person) => {
+  const before = counted.get(person.mark) || 0;
+  if (before >= NEW_A_DAY || person.counted) return;
+  person.counted = true;
+  counted.set(person.mark, before + 1);
+  try { total = Math.max(total, await addOne()); } catch (error) { console.error("Psst total failed:", error?.name || "Error"); }
+};
 
 /** What one person sees of the chat: a made-up name and a country, never who the other is. */
 const view = (person) => {
@@ -212,10 +225,11 @@ export const blockReported = (reportId) => {
 export const isActive = (reportId) => suspects.has(reportId);
 
 const ACTIONS = {
-  find(person, { adult, ...seek }) {
+  find(person, { adult, first, ...seek }) {
     if (blocked.has(person.mark)) throw new Refusal("BLOCKED");
     if (tooMany(person, "find", 30, 5 * MINUTE)) throw new Refusal("SLOW");
     end(person);
+    if (first) void welcome(person);
     Object.assign(person, { seek, waiting: adult });
     match(person);
   },
@@ -376,8 +390,12 @@ const SHAPE = { share: "share", fetch: "fetch", play: "play", choose: "choose", 
 
 export function openPsst(io) {
   const room = io.of("/psst");
-  let announced = 0;
-  const count = () => { if (here() !== announced) { announced = here(); room.emit("online", { here: announced }); } };
+  let announced = "";
+  const count = () => {
+    const now = { here: here(), total };
+    if (JSON.stringify(now) !== announced) { announced = JSON.stringify(now); room.emit("online", now); }
+  };
+  readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Psst total could not be read"));
   setInterval(count, 3000).unref();
 
   room.use((socket, next) => next(frozen() ? new Error("CLOSED") : undefined));
@@ -395,7 +413,7 @@ export function openPsst(io) {
       people.set(person.token, person);
     }
     person.mark = markOf(socket);
-    send(person, "hello", { token: person.token, here: here(), waiting: person.waiting, chat: person.chat ? view(person) : null });
+    send(person, "hello", { token: person.token, here: here(), total, waiting: person.waiting, chat: person.chat ? view(person) : null });
     if (person.chat) send(other(person), "back");
     for (const shared of person.keys) tellFriends(shared);
     if (person.waiting) match(person);

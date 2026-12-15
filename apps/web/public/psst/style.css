@@ -7,7 +7,11 @@ header{position:relative;z-index:4;display:flex;align-items:center;gap:14px;flex
 h1{margin:0 auto 0 0;display:flex;align-items:center;gap:9px;font:400 42px/1 "Covered By Your Grace",cursive}
 h1 span{transform:rotate(-3deg)}
 h1 img{display:block;width:40px;height:auto}
+#now{display:grid;justify-items:end;line-height:1.25;text-align:right}
 #here{font-weight:700;font-size:15px}
+#here.live::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:#4be38a;vertical-align:1px;animation:live 2s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 #4be38ab3}70%,100%{box-shadow:0 0 0 9px #4be38a00}}
+#total{color:#d5dcff;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 h2{margin:0;font-weight:800;font-size:clamp(34px,5.4vw,58px);line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
 p{margin:0}
 button{font:700 17px/1.2 var(--ui);min-height:48px;padding:12px 22px;border:0;border-radius:12px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 4px 0 #151a4559;transition:transform .12s,box-shadow .12s}
@@ -162,6 +166,20 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #tip{min-height:2.7em;margin:8px 0 14px;font-size:18px;font-weight:600;line-height:1.35;text-wrap:balance}
 #waitb button{box-shadow:none;border-radius:14px}
 #widen{width:100%;margin-bottom:10px}
+.invite{position:relative;display:flex;align-items:center;justify-content:center;gap:11px;overflow:hidden;background:#ff9fc0;color:var(--ink);transition:background .25s,transform .12s,box-shadow .12s}
+.invite:hover{background:#ffb1cc}
+.invite.sent{background:#8fe0a8}
+.invite span{position:relative;white-space:nowrap}
+/* A glint and a small hop now and then, so it doesn't go unseen. */
+.invite::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 42%,#ffffff8c 50%,#fff0 58%) no-repeat -120% 0/100% 100%;animation:glint 5s ease-in-out 1.5s infinite}
+@keyframes glint{0%,70%{background-position:-120% 0}95%,100%{background-position:120% 0}}
+.plane{position:relative;flex:none;width:24px;height:24px;overflow:visible;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;animation:hover 5s ease-in-out 1.5s infinite}
+@keyframes hover{0%,72%,100%{transform:none}80%{transform:translate(3px,-5px) rotate(-12deg)}88%{transform:translate(-1px,1px) rotate(5deg)}}
+.invite:hover .plane{animation:hover .9s ease-in-out infinite}
+.invite.away .plane{animation:none;opacity:0}
+.flying,.bit{position:fixed;z-index:40;pointer-events:none}
+.flying{width:24px;height:24px;overflow:visible;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+.bit{font:400 24px/1 "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",var(--ui)}
 .acts{display:grid;grid-template-columns:1fr auto;gap:10px}
 #backer{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:10px 0 -8px;color:#c9d0f5;font-size:14px;text-decoration:none}
 #backer img{width:24px;height:24px;object-fit:contain;border-radius:6px}
@@ -468,7 +486,7 @@ dialog p{margin-bottom:18px}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 /* On a short phone the game needs the room, and the message box has to stay in reach. */
 @media(max-width:560px) and (max-height:700px){body:has(#stage:not([hidden])) :is(#card,#starters,#note:empty){display:none}body:not(.drawing) #stage .key{display:none}body:has(#stage:not([hidden])) #chat{gap:8px;padding-bottom:8px}body:has(#stage:not([hidden])) #log{padding-block:0}}
-@media(max-width:360px){#favs{padding:12px}#favlist button{font-size:13px;letter-spacing:-.02em}}
+@media(max-width:360px){.acts button{padding-inline:14px;font-size:16px}.invite{gap:8px}#favs{padding:12px}#favlist button{font-size:13px;letter-spacing:-.02em}}
 /* A phone is narrow: photo and voice while the box is empty, Send once there is something to send. */
 @media(max-width:560px){#say:has(#text:placeholder-shown):not(.recording) [type=submit],#text:not(:placeholder-shown)~:is(#photo,#mic){display:none!important}#say #text:not(:placeholder-shown){padding-right:14px}}
 @media(prefers-reduced-motion:reduce){#rec>i{animation:none}}

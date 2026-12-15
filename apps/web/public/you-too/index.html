@@ -12,24 +12,26 @@
 <body>
 <div class="app" id="app">
   <header><h1>You too?</h1><button type="button" id="open">Your notes</button></header>
-  <form class="view" id="form">
+  <form class="view" id="form" hidden>
     <div class="paper" id="mine">
-      <div class="tabs"><button type="button" id="tabday" aria-pressed="false" hidden>Today's question</button><button type="button" id="tabfree" aria-pressed="true" hidden>Anything</button></div>
       <div class="txt"><label for="thought" id="ask">What's in your head right now?</label>
       <textarea id="thought" maxlength="140" placeholder="no account, no name, just write it" autocomplete="off"></textarea></div><div class="crease"></div>
+      <button type="button" id="feel" aria-expanded="false" aria-controls="moods">Add a feeling</button>
     </div>
-    <p id="waiting"></p>
+    <div class="chips" id="moods" role="group" aria-label="How does it feel?" hidden></div>
     <p id="err" role="alert"></p>
-    <div class="row"><button class="go" type="submit">Throw it in the pile</button><button type="button" id="nudge">Give me an idea</button><button type="button" id="random">Read someone else's</button><button type="button" id="seeday" hidden>See today's answers</button></div>
+    <div class="row"><button class="go" type="submit">Throw it in the pile</button><button type="button" id="burn">Burn it</button><button type="button" id="nudge">Give me an idea</button><button type="button" id="random">Read someone else's</button><button type="button" id="seeday" hidden>Today's covered note</button></div>
   </form>
   <section class="view" id="stage" hidden aria-label="Your thought">
     <h2 id="head" tabindex="-1"></h2><p id="sub"></p>
     <div id="pair"></div>
+    <form id="guess" hidden><label class="sr" for="try">What's under the scribble?</label><input id="try" maxlength="80" placeholder="your guess" autocomplete="off" enterkeyhint="go"><button class="go" type="submit">Guess</button></form>
+    <p id="extra" hidden></p>
     <div class="row" id="acts"></div>
   </section>
   <section class="view" id="help" hidden tabindex="-1">
-    <h2>This one shouldn't go to a stranger.</h2>
-    <p>It sounds like you might be carrying something really heavy. We didn't save what you wrote or put it in the pile. Please talk to a person now, even if you aren't sure it's serious enough.</p>
+    <h2 id="helph">This one shouldn't go to a stranger.</h2>
+    <p id="helpp">It sounds like you might be carrying something really heavy. We didn't save what you wrote or put it in the pile. Please talk to a person now, even if you aren't sure it's serious enough.</p>
     <ul>
       <li>India: call Tele-MANAS on <a href="tel:14416">14416</a></li>
       <li>United States: call or text <a href="tel:988">988</a></li>
@@ -45,6 +47,7 @@
   </section>
   <section class="view" id="day" hidden tabindex="-1">
     <h2 id="dayq"></h2><p id="daysub"></p>
+    <div class="chips" id="pickfeel" role="group" aria-label="Feelings" hidden></div>
     <div id="answers"></div>
     <div class="row" id="dacts"></div>
   </section>
@@ -54,7 +57,7 @@
 <dialog id="card" aria-labelledby="ct">
   <h2 id="ct">Share it without giving it away</h2>
   <img id="img" alt="">
-  <label class="check" for="show"><input type="checkbox" id="show"> Show what I wrote</label>
+  <label class="check" for="show" id="showrow"><input type="checkbox" id="show"> Show what I wrote</label>
   <div class="row"><button type="button" class="go" id="copy">Copy image</button><button type="button" id="close">Close</button></div>
   <p id="hint" role="status">You can also right-click the image, or press and hold it, to save it.</p>
 </dialog>

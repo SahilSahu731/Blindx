@@ -3,8 +3,9 @@ import { after, before, beforeEach, test } from "node:test";
 
 import mongoose from "mongoose";
 
+import { FEELINGS, REPLIES, repliesFor } from "../../../public/you-too/feelings.js";
 import PileNote from "../pile/note.model.js";
-import { QUESTIONS, questionFor, today } from "../pile/questions.js";
+import PileCover from "../pile/cover.model.js";
 import { check, normalize } from "../pile/safety.js";
 
 test("word rules sort notes correctly", () => {
@@ -22,17 +23,17 @@ test("word rules sort notes correctly", () => {
 });
 
 test("the note record has no field that could identify a writer", () => {
-  assert.deepEqual(Object.keys(PileNote.schema.paths).sort(), ["_id", "asked", "expiresAt", "hidden", "kept", "keyHash", "meToo", "reports", "text", "vector"]);
+  assert.deepEqual(Object.keys(PileNote.schema.paths).sort(), ["_id", "cover", "expiresAt", "feeling", "hidden", "kept", "keyHash", "meToo", "outcome", "replies", "replies.$*", "reports", "text", "vector"]);
   const id = new PileNote({ text: "x" })._id;
   assert.match(id, /^[0-9a-f-]{36}$/, "random id, not a timestamped ObjectId");
 });
 
-test("everyone gets one question a day, and a new one tomorrow", () => {
-  const noon = Date.parse("2026-12-15T12:00:00Z");
-  assert.deepEqual(today(noon), today(noon + 11 * 3_600_000));
-  assert.notEqual(today(noon).question, today(noon + 86_400_000).question);
-  assert.equal(new Set(QUESTIONS).size, QUESTIONS.length);
-  for (let i = 0; i < 400; i += 1) assert.ok(questionFor(today(noon + i * 86_400_000).id));
+test("every feeling offers real replies, and cheerful ones stay off heavy notes", () => {
+  for (const feeling of [...Object.keys(FEELINGS), undefined, null]) {
+    const offers = repliesFor(feeling);
+    assert.ok(offers.length >= 4 && offers.every((id) => REPLIES[id]), String(feeling));
+    if (!["happy", "grateful", "proud", "hopeful"].includes(feeling)) assert.ok(!offers.includes("smile") && !offers.includes("yay"), String(feeling));
+  }
 });
 
 // Needs a throwaway database and the matching model:
@@ -69,7 +70,7 @@ before(async () => {
   const response = await fetch(`${base}/api/auth/csrf`);
   csrf = { cookie: response.headers.get("set-cookie").split(";")[0], token: (await response.json()).csrfToken };
 });
-beforeEach(async () => { if (uri) { await PileNote.deleteMany({}); resetIndex(); } });
+beforeEach(async () => { if (uri) { await PileNote.deleteMany({}); await PileCover.deleteMany({}); resetIndex(); } });
 after(async () => {
   if (!uri) return;
   await mongoose.connection.dropDatabase();
@@ -135,26 +136,118 @@ api("only the key holder can tear a note up, and it is really deleted", async ()
   assert.equal((await call("/api/pile")).total, 0);
 });
 
-api("today's answers are hidden until you answer, and match only each other", async () => {
-  const day = today().id;
-  const answer = (text, keys = []) => call("/api/pile/notes", { text, keys, asked: day });
-  const free = await write("my knee hurts");
-  const first = await answer("my knee hurts");
-  assert.equal(first.total, 0, "an answer does not match a free thought");
-  const pile = await call("/api/pile");
-  assert.deepEqual([pile.total, pile.today.answers, pile.today.id], [1, 1, day]);
-  assert.ok(!JSON.stringify(pile).includes(first.id), "the answer is not leaked");
-  const denied = await call("/api/pile/today", { keys: [free.key] });
-  assert.deepEqual([denied.status, denied.code, denied.notes], [403, "ANSWER_FIRST", undefined]);
-  const second = await answer("me duele la rodilla");
-  assert.equal(second.total, 1);
-  assert.deepEqual((await call("/api/pile/today", { keys: [second.key] })).notes.map((note) => note.text), ["my knee hurts"]);
-  assert.equal((await call("/api/pile/notes", { text: "late answer", asked: "2020-01-01" })).code, "NEW_DAY");
+api("feelings are optional, counted across matches, and can be browsed", async () => {
+  const felt = (text, feeling) => call("/api/pile/notes", { text, keys: [], feeling });
+  await felt("Odio mi trabajo", "angry");
+  await write("I hate my job so much");
+  const mine = await felt("I hate my job", "tired");
+  assert.equal(mine.total, 2, "people match whatever they felt");
+  assert.deepEqual(mine.feelings, { angry: 1 });
+  const angry = await call("/api/pile?feeling=angry");
+  assert.deepEqual([angry.total, angry.notes[0].text, angry.notes[0].feeling], [1, "Odio mi trabajo", "angry"]);
+  assert.deepEqual(angry.feelings, { angry: 1, tired: 1 });
+  assert.equal((await call("/api/pile?feeling=constructor")).status, 400);
+  assert.equal((await felt("hello there", "murderous")).status, 400);
+});
 
-  await PileNote.updateOne({ _id: first.id }, { $set: { asked: "2026-01-05" } });
-  resetIndex();
-  const later = (await call("/api/pile")).notes.find((note) => note.id === first.id);
-  assert.equal(later.question, questionFor("2026-01-05"), "old answers join the pile with their question");
+api("replies are fixed, fit the feeling, and only the writer sees them", async () => {
+  const { id, key } = await call("/api/pile/notes", { text: "I miss my grandmother", keys: [], feeling: "missing" });
+  const leave = (reply) => call(`/api/pile/notes/${id}/reply`, { reply });
+  assert.equal((await leave("you deserve it")).status, 400, "no free text");
+  const { reply } = await import("../pile/service.js");
+  await assert.rejects(reply(id, "yay"), { code: "INVALID" });
+  await assert.rejects(reply(id, "constructor"), { code: "INVALID" });
+  assert.equal((await leave("miss")).status, 200);
+  assert.equal((await leave("here")).status, 409, "one per visitor per day");
+  await reply(id, "miss");
+  assert.deepEqual((await call("/api/pile/mine", { keys: [key] })).notes[0].replies, { miss: 2 });
+  assert.ok(!JSON.stringify(await call("/api/pile")).includes("replies"));
+  await PileNote.updateOne({ _id: id }, { $set: { hidden: true } });
+  await assert.rejects(reply(id, "miss"), { code: "GONE" });
+});
+
+api("after a week only the writer can say if it is still true, and others learn from it", async () => {
+  const first = await write("I hate my job");
+  const second = await write("I can't stand my job");
+  const answer = (key, outcome) => call("/api/pile/outcome", { key, outcome });
+  const ask = async (key) => (await call("/api/pile/mine", { keys: [key] })).notes[0].ask;
+  const age = (id, days) => PileNote.updateOne({ _id: id }, { $set: { expiresAt: new Date((Math.floor(Date.now() / 86_400_000) + 31 - days) * 86_400_000) } });
+  assert.equal(await ask(first.key), false);
+  assert.equal((await answer(first.key, "passed")).code, "TOO_SOON");
+  await age(first.id, 6);
+  assert.equal(await ask(first.key), false);
+  await age(first.id, 7); await age(second.id, 9);
+  assert.equal(await ask(first.key), true);
+  assert.equal((await answer("x".repeat(32), "passed")).code, "GONE");
+  assert.equal((await answer(first.key, "whatever")).status, 400);
+  assert.equal((await answer(first.key, "passed")).status, 200);
+  assert.equal((await answer(second.key, "still")).status, 200);
+  assert.equal(await ask(first.key), false, "asked once");
+  const third = await write("Odio mi trabajo");
+  assert.deepEqual([third.total, third.outcomes], [2, { passed: 1, still: 1 }]);
+  assert.ok(!JSON.stringify(third.matches).includes("passed"), "sent as a count, not on the note itself");
+});
+
+api("a covered note hides its words until someone guesses", async () => {
+  const { guessCover, schedule } = await import("../pile/covers.js");
+  const { id, key } = await call("/api/pile/notes", { text: "Every night before bed I still text my mum's old number", keys: [], feeling: "missing" });
+  const hide = (cover) => call("/api/pile/cover", { key, cover });
+  assert.equal((await call("/api/pile")).cover, null);
+  await assert.rejects(schedule(id), { code: "GONE" }, "never without the writer's say");
+  assert.equal((await hide({ from: 0, to: 10 })).code, "COVER");
+  assert.equal((await hide({ from: 8, to: 6 })).code, "COVER");
+  assert.equal((await hide({ from: 6, to: 99 })).code, "COVER");
+  assert.equal((await hide({ from: 6, to: 10 })).status, 200);
+  assert.equal((await call("/api/pile")).cover, null, "a reviewer has to schedule it first");
+
+  const day = await schedule(id);
+  const front = await call("/api/pile");
+  assert.deepEqual(front.cover, { id: day, before: "Every night before bed I still", after: "", guessed: 0, got: 0, feeling: "missing" });
+  assert.ok(!JSON.stringify(front).includes("mum"), "nothing on the first page gives it away");
+  assert.equal((await call("/api/pile?feeling=missing")).total, 0);
+
+  const guess = (text) => call("/api/pile/guess", { id: day, guess: text });
+  assert.equal((await guess("   ")).code, "LENGTH");
+  assert.equal((await call("/api/pile/guess", { id: "2020-01-01", guess: "x" })).code, "NEW_DAY");
+  const gaveUp = await guess(null);
+  assert.deepEqual([gaveUp.result, gaveUp.hidden, gaveUp.guessed], ["gaveup", "text my mum's old number", 0]);
+  assert.equal((await guess("pray")).guessed, 1, "blank tries and looking do not use up the counted guess");
+  assert.equal((await guess("pray")).guessed, 1, "one counted guess per visitor");
+  await PileCover.updateOne({ _id: day }, { $set: { guessed: 0 } });
+
+  const first = await guessCover(day, "message my dead mother", () => true);
+  assert.deepEqual([first.result, first.guessed, first.got, first.others], ["got", 1, 1, []]);
+  const wrong = await guessCover(day, "brush my teeth, you idiot", () => true);
+  assert.deepEqual([wrong.result, wrong.guessed, wrong.got, wrong.others], ["no", 2, 1, ["message my dead mother"]]);
+  assert.ok(!JSON.stringify(await PileCover.findById(day).lean()).includes("idiot"), "wrong guesses are never stored");
+  assert.equal((await guessCover(day, "text my ex", () => true)).result, "near");
+  assert.equal((await guessCover(day, "call my mum", () => false)).guessed, 3, "a second guess is not counted");
+
+  const mine = await call("/api/pile/mine", { keys: [key] });
+  assert.deepEqual(mine.notes[0].cover, { day, guessed: 3, got: 1 });
+  assert.equal((await hide({ from: 1, to: 2 })).status, 409, "cannot change under the guessers");
+  assert.equal((await hide(null)).status, 200, "but the writer can always withdraw");
+  assert.equal((await call("/api/pile")).cover, null);
+  assert.equal(await PileCover.countDocuments(), 0);
+});
+
+api("covered notes get one day each, and disappear with their note", async () => {
+  const { schedule, todaysCover } = await import("../pile/covers.js");
+  const days = [];
+  const written = [];
+  for (const text of ["I practise smiling before every video call", "I keep a spare key for a house we sold"]) {
+    const note = await write(text);
+    await call("/api/pile/cover", { key: note.key, cover: { from: 1, to: 2 } });
+    written.push(note);
+    days.push(await schedule(note.id));
+  }
+  assert.equal(Date.parse(days[1]) - Date.parse(days[0]), 86_400_000);
+  await assert.rejects(schedule(written[0].id), { code: "ALREADY" });
+  assert.equal((await call("/api/pile/mine", { keys: [written[1].key] })).notes[0].cover.day, null, "writers are not told a future day");
+  await PileNote.updateOne({ _id: written[0].id }, { $set: { hidden: true } });
+  assert.equal(await todaysCover(), null, "a reported note leaves the front page");
+  await call("/api/pile/remove", { keys: written.map((note) => note.key) });
+  assert.equal(await PileCover.countDocuments(), 0);
 });
 
 api("only an administrator can review notes, and decisions stick", async () => {
@@ -196,8 +289,15 @@ api("only an administrator can review notes, and decisions stick", async () => {
   assert.deepEqual((await call("/api/pile")).notes.map((note) => note.id), [fine.id], "a kept note cannot be hidden again by reports");
   assert.equal((await review(admin)).count, 1, "but it returns to the queue");
 
+  await call("/api/pile/cover", { key: fine.key, cover: { from: 5, to: 6 } });
+  const covered = await (await fetch(`${base}/api/pile/review?view=covered`, { headers: { Cookie: `curevo_session=${admin}` } })).json();
+  assert.deepEqual([covered.count, covered.notes[0].cover.hides, covered.notes[0].cover.day], [1, "every morning", null]);
+  const planned = await review(admin, fine.id, { action: "schedule" });
+  assert.equal(planned.day, covered.emptyDay);
+  assert.equal((await review(admin, fine.id, { action: "unschedule" })).status, 200);
+
   const audit = await AuditEvent.find({ type: /^pile/ }).lean();
-  assert.equal(audit.length, 2);
+  assert.equal(audit.length, 4);
   assert.ok(!JSON.stringify(audit).includes("plants"), "the audit log never holds note text");
 });
 

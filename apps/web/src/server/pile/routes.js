@@ -4,8 +4,10 @@ import express from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
 
+import { FEELINGS, REPLIES } from "../../../public/you-too/feelings.js";
 import { warmUp } from "./meaning.js";
-import { addNote, meToo, myNotes, PileError, removeNotes, report, sample, todaysAnswers } from "./service.js";
+import { chooseCover, guessCover, todaysCover } from "./covers.js";
+import { addNote, answerOutcome, meToo, myNotes, PileError, removeNotes, reply, report, sample } from "./service.js";
 
 const router = express.Router();
 
@@ -34,8 +36,14 @@ const firstTime = (req, action) => {
 };
 
 const key = z.string().regex(/^[\w-]{32}$/);
+const feeling = z.enum(Object.keys(FEELINGS));
+const word = z.number().int().min(0).max(140);
 const bodies = {
-  note: z.object({ text: z.string().max(2000), keys: z.array(key).max(100).default([]), asked: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish() }).strict(),
+  note: z.object({ text: z.string().max(2000), keys: z.array(key).max(100).default([]), feeling: feeling.nullish() }).strict(),
+  reply: z.object({ reply: z.enum(Object.keys(REPLIES)) }).strict(),
+  outcome: z.object({ key, outcome: z.enum(["still", "passed"]) }).strict(),
+  cover: z.object({ key, cover: z.object({ from: word, to: word }).strict().nullable() }).strict(),
+  guess: z.object({ id: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), guess: z.string().max(120).nullable() }).strict(),
   keys: z.object({ keys: z.array(key).min(1).max(100) }).strict(),
 };
 const id = z.string().uuid();
@@ -53,24 +61,46 @@ const handle = (work) => async (req, res) => {
   return undefined;
 };
 
-router.get("/", handle(() => {
+router.get("/", handle(async (req) => {
   // Load the model while the visitor is still writing.
   warmUp().catch((error) => console.error("Matching model unavailable. Run: npm run pile:model.", error?.name));
-  return sample();
+  const wanted = feeling.optional().parse(req.query.feeling);
+  return wanted ? sample(wanted) : { ...(await sample()), cover: await todaysCover() };
 }));
 router.post("/notes", writeLimit, handle(async (req, res) => {
-  const { text, keys, asked } = bodies.note.parse(req.body);
-  const note = await addNote(text, keys, asked ?? null);
+  const { text, keys, feeling: felt } = bodies.note.parse(req.body);
+  const note = await addNote(text, keys, felt ?? null);
   res.status(201);
   return note;
 }));
-router.post("/today", mineLimit, handle(async (req) => todaysAnswers(bodies.keys.parse(req.body).keys)));
+router.post("/cover", mineLimit, handle(async (req) => {
+  const { key: own, cover } = bodies.cover.parse(req.body);
+  await chooseCover(own, cover);
+  return {};
+}));
+router.post("/guess", tapLimit, handle(async (req) => {
+  const { id: day, guess } = bodies.guess.parse(req.body);
+  // Everyone can see the answer; only a visitor's first guess of the day is counted.
+  return guessCover(day, guess, () => firstTime(req, `guess-${day}`));
+}));
 router.post("/mine", mineLimit, handle(async (req) => ({ notes: await myNotes(bodies.keys.parse(req.body).keys) })));
+router.post("/outcome", mineLimit, handle(async (req) => {
+  const { key: own, outcome } = bodies.outcome.parse(req.body);
+  await answerOutcome(own, outcome);
+  return {};
+}));
 router.post("/remove", mineLimit, handle(async (req) => ({ removed: await removeNotes(bodies.keys.parse(req.body).keys) })));
 router.post("/notes/:id/me-too", tapLimit, handle(async (req) => {
   id.parse(req.params.id);
   if (!firstTime(req, "me-too")) throw new PileError(409, "ALREADY", "You've already said you too on this one today.");
   return { meToo: await meToo(req.params.id) };
+}));
+router.post("/notes/:id/reply", tapLimit, handle(async (req) => {
+  id.parse(req.params.id);
+  const { reply: choice } = bodies.reply.parse(req.body);
+  if (!firstTime(req, "reply")) throw new PileError(409, "ALREADY", "You've already left a note here today.");
+  await reply(req.params.id, choice);
+  return {};
 }));
 router.post("/notes/:id/report", tapLimit, handle(async (req) => {
   id.parse(req.params.id);

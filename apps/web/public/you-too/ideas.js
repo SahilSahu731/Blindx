@@ -1,6 +1,5 @@
-// One question per UTC day, the same for everyone. Keep them answerable in a line,
-// mix light with heavy, and never ask for names, places or anything about self-harm.
-export const QUESTIONS = [
+// Prompts for "Give me an idea". Never ask for names, places or anything about self-harm.
+export const IDEAS = [
   "What did you pretend was fine today?",
   "What tiny thing made today better?",
   "What do you miss that you never thought you would?",
@@ -47,10 +46,3 @@ export const QUESTIONS = [
   "What would make this week feel worth it?",
   "What do you say you love but secretly don't?",
 ];
-
-const DAY = 24 * 60 * 60 * 1000;
-export const today = (now = Date.now()) => {
-  const id = new Date(now).toISOString().slice(0, 10);
-  return { id, question: questionFor(id) };
-};
-export const questionFor = (id) => QUESTIONS[Math.floor(Date.parse(`${id}T00:00:00Z`) / DAY) % QUESTIONS.length];

@@ -52,6 +52,18 @@ export const unpack = (buffer) => {
   return out.map((v) => v / size);
 };
 
+// Looser than `agrees`, because being told "so close" is half the fun.
+const GOT = 0.56;
+const NEAR = 0.4;
+export async function closeness(hidden, guess) {
+  const [a, b] = await Promise.all([embed(hidden), embed(guess)]);
+  const score = dot(a, b);
+  const { mood } = await model();
+  const turned = Math.abs(dot(a, mood) - dot(b, mood)) >= MOOD_GAP;
+  if (score >= GOT && !turned) return "got";
+  return score >= NEAR ? "near" : "no";
+}
+
 const NOT = /^(?:not?|never|nobody|none|without|\w+n't|cannot|cant|dont|isnt|wont|nahi|nahin|नहीं|मत|nie|nicht|kein\w*|pas|jamais|nunca|jamás|não|nem)$/iu;
 const FILLER = new Set("a an the i i'm i've i'd im me my mine myself you your is am are was were be been being it it's its to of in on at for and or but so that this just really very too today now anymore again still always ever have has had do did does feel feels feeling like".split(" "));
 const words = (text) => text.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) || [];

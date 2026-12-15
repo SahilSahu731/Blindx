@@ -43,14 +43,33 @@ export const CRISIS_EXAMPLES = [
   "I think about jumping off a bridge", "I hurt myself on purpose",
 ];
 
-/** @returns {null | "CRISIS" | "PRIVATE" | "ABUSE" | "LENGTH"} */
-export const check = (value) => {
-  const text = normalize(value).replace(/[\u200c\u200d]/gu, "");
-  const length = [...text].length;
-  // Crisis first: someone who writes too much should still see help.
+const plain = (value) => normalize(value).replace(/[\u200c\u200d]/gu, "");
+
+/** What a message says, whatever its length. @returns {null | "CRISIS" | "PRIVATE" | "ABUSE"} */
+export const scan = (value) => {
+  const text = plain(value);
   if (CRISIS.test(text)) return "CRISIS";
-  if (length < 2 || length > 140 || !/\p{L}/u.test(text)) return "LENGTH";
   if (ABUSE.test(text)) return "ABUSE";
   if (PRIVATE.test(text)) return "PRIVATE";
   return null;
 };
+
+/** @returns {null | "CRISIS" | "PRIVATE" | "ABUSE" | "LENGTH"} */
+export const check = (value) => {
+  const text = plain(value);
+  const length = [...text].length;
+  const found = scan(text);
+  // Crisis first: someone who writes too much should still see help.
+  if (found === "CRISIS") return found;
+  if (length < 2 || length > 140 || !/\p{L}/u.test(text)) return "LENGTH";
+  return found;
+};
+
+// Someone saying they are under 18. Catches the plain ways of saying it, not every way.
+const UNIT = String.raw`(?!\s*(?:%|k\b|am\b|pm\b|min|mins|minute|hour|hr|day|week|month|years? (?!old)|time|people|of\b|and a half|kg|lb|cm|mile|km|percent|step|page|episode|chapter|[.:]\d))`;
+const MINOR = new RegExp([
+  String.raw`\b(?:i'?m|i am|im|my age is|age)\s*:?\s*(?:only |just |a |turning )?(?:[6-9]|1[0-7])\b${UNIT}`,
+  String.raw`(?:^|\s)(?:1[0-7]\s?[mf]|[mf]\s?1[0-7])(?:\s|$|[,.!?])`,
+  String.raw`\b(?:i'?m|i am|im) (?:a minor|underage|under 18|in (?:middle school|(?:[5-9]|10)th (?:grade|class|standard)))\b`,
+].join("|"), "iu");
+export const saysMinor = (value) => MINOR.test(plain(value));

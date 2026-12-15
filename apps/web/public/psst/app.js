@@ -127,9 +127,22 @@ const fillVoice = (li, { mine, n, url, seconds, shape }) => {
 const fill = (li, media) => (media.kind === "photo" ? fillPhoto : fillVoice)(li, media);
 
 /* ---------- messages ---------- */
-const slip = ({ text, mine, n, marks, media, url }) => {
-  const li = document.createElement("li");
-  li.textContent = text; li.dir = "auto";
+// Messages one after another from the same person sit close together, and only the last one has a tail.
+const CLOSE = 3 * 60_000;
+const group = () => {
+  let before = null;
+  for (const li of $("log").children) {
+    if (li === dots) continue;
+    const bubble = Boolean(li.at); const same = bubble && before && li.classList.contains("mine") === before.classList.contains("mine") && li.at - before.at < CLOSE;
+    li.classList.toggle("more", Boolean(same)); if (same) before.classList.remove("tail");
+    if (bubble) li.classList.add("tail");
+    before = bubble ? li : null;
+  }
+};
+const slip = ({ text, mine, n, marks, media, url, ago = 0 }) => {
+  const li = document.createElement("li"); const words = document.createElement("span"); const time = document.createElement("time");
+  li.at = Date.now() - ago; words.textContent = text; words.dir = "auto"; time.textContent = new Date(li.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (text) li.append(words);
   if (media) fill(li, { ...media, mine, n, url });
   // One to three emoji and nothing else are shown big.
   if (/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{RI}\u200d\ufe0f\s]+$/u.test(text) && [...new Intl.Segmenter().segment(text.replace(/\s/g, ""))].length < 4) li.classList.add("big3");
@@ -137,7 +150,7 @@ const slip = ({ text, mine, n, marks, media, url }) => {
   li.tabIndex = 0; if (n) li.dataset.n = n;
   const log = $("log");
   const stuck = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
-  log.append(li);
+  li.append(time); log.append(li); group();
   if (marks) drawMarks(li, marks);
   if (stuck || mine) log.scrollTop = log.scrollHeight;
   if (!calm.matches) li.animate([{ opacity: 0, transform: "translateY(16px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,1.2,.5,1)" });
@@ -913,7 +926,7 @@ const send = async (text) => {
   const answer = await ask("say", { text });
   li.classList.remove("sending");
   if (answer.ok) { li.dataset.n = answer.n; return; }
-  li.remove();
+  li.remove(); group();
   if (chat !== now) return;
   if (answer.code === "ADULTS") { closeChat("This chat has ended", answer.error); return; }
   if (!$("text").value) $("text").value = text;
@@ -934,7 +947,7 @@ const share = async (made, about) => {
   const answer = await upload(ask, made.blob, about);
   li.classList.remove("sending");
   if (answer.ok) { li.dataset.n = answer.n; if (chat === now) files.set(answer.n, Promise.resolve(url)); return; }
-  li.remove(); URL.revokeObjectURL(url); if (chat === now && !chat.over) note(fail(answer), 6000);
+  li.remove(); group(); URL.revokeObjectURL(url); if (chat === now && !chat.over) note(fail(answer), 6000);
 };
 const choosePhoto = async (file) => {
   const now = chat; if (!file || !chat || chat.over) return;

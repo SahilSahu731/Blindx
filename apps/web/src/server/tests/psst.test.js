@@ -400,7 +400,9 @@ live("a dropped connection can pick the chat up again, but not for long", async 
   await b.on("away");
   await b.ask("say", { text: "you there?" });
   const again = await visitor(address(), { token });
-  assert.deepEqual(again.hello.chat.said.at(-1), { n: 1, text: "you there?", mine: false, marks: { mine: null, theirs: null } });
+  const { ago, ...line } = again.hello.chat.said.at(-1);
+  assert.ok(ago >= 0 && ago < 5000);
+  assert.deepEqual(line, { n: 1, text: "you there?", mine: false, marks: { mine: null, theirs: null } });
   await b.on("back");
   again.socket.disconnect();
   await b.on("over");

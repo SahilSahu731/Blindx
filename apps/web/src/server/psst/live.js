@@ -127,7 +127,7 @@ const view = (person) => {
     country: chat.friend ? null : chat.countries.get(them), mode: chat.mode, age: Date.now() - chat.began,
     game: viewGame(chat, person),
     friend: chat.friend, kept: chat.keep.has(person),
-    said: chat.log.map(({ by, n, text, media, marks }) => ({ n, text, media: shown(media), mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
+    said: chat.log.map(({ by, n, text, media, at, marks }) => ({ n, text, ago: Date.now() - at, media: shown(media), mine: by === person, marks: { mine: marks.get(person) ?? null, theirs: marks.get(them) ?? null } })),
     swap: chat.swap && { mine: chat.swap.by === person, want: chat.swap.want },
     swapped: chat.given && { theirs: chat.given.get(them), yours: chat.given.get(person) },
   };
@@ -229,7 +229,7 @@ const ACTIONS = {
     if (saysMinor(text)) { end(person); block(person.mark); throw new Refusal("ADULTS"); }
     const problem = scan(text);
     if (problem && !(problem === "PRIVATE" && chat.friend)) throw new Refusal(problem);
-    chat.log = [...chat.log, { by: person, n: chat.count += 1, text, marks: new Map() }].slice(-LOG);
+    chat.log = [...chat.log, { by: person, n: chat.count += 1, text, at: Date.now(), marks: new Map() }].slice(-LOG);
     send(other(person), "said", { n: chat.count, text });
     return { n: chat.count, text };
   },
@@ -243,7 +243,7 @@ const ACTIONS = {
     const type = data && typeOf(piece.kind, data);
     if (!type || (piece.kind === "voice" ? !seconds : !size)) throw new Refusal("FILE");
     const media = { kind: piece.kind, type, data, seconds, shape, size };
-    chat.log = [...chat.log, { by: person, n: chat.count += 1, text: "", media, marks: new Map() }].slice(-LOG);
+    chat.log = [...chat.log, { by: person, n: chat.count += 1, text: "", media, at: Date.now(), marks: new Map() }].slice(-LOG);
     trim(chat.log);
     send(other(person), "said", { n: chat.count, text: "", media: shown(media) });
     return { n: chat.count };

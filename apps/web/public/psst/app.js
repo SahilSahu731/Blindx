@@ -682,7 +682,7 @@ const drawSwapped = ({ theirs, yours }) => {
   else swapCard(`You gave your ${listed(gave)}`, `${they()[0]} can see it now.`, choices(back)).classList.add("done");
 };
 /* ---------- talking to the server ---------- */
-const socket = window.io("/psst", { transports: ["websocket"], auth: (give) => give({ token: load(sessionStorage, "psst.token", undefined) }) });
+const socket = window.io("/psst", { transports: ["websocket", "polling"], tryAllTransports: true, auth: (give) => give({ token: load(sessionStorage, "psst.token", undefined) }) });
 const ask = async (event, data) => {
   try { return await socket.timeout(10_000).emitWithAck(event, ...(data === undefined ? [] : [data])); } catch { return { ok: false }; }
 };

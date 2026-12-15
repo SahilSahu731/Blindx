@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Psst. Blind dates and blind friendships</title>
+<meta name="description" content="Meet a stranger you can't see, for a date or a friendship. No account, no name, no photos.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="/you-too/fonts.css">
+<link rel="stylesheet" href="/psst/style.css">
+</head>
+<body>
+<header><h1>Psst.</h1><span id="here" role="status"></span><button type="button" id="friends" hidden>Friends</button></header>
+<div id="knock" role="alert" hidden><span id="who"></span><button type="button" class="go" id="yes">Let them in</button><button type="button" id="no">Not now</button></div>
+
+<main id="home">
+  <h2 id="title">Go on a blind date.</h2>
+  <form id="start" class="panel">
+    <fieldset class="mode"><legend class="sr">What are you here for?</legend>
+      <label><input type="radio" name="mode" value="date" checked><span><i class="duo" id="duo1" aria-hidden="true"></i>Blind date</span></label>
+      <label><input type="radio" name="mode" value="friend"><span><i class="duo" id="duo2" aria-hidden="true"></i>Blind friendship</span></label></fieldset>
+    <fieldset><legend>I'm a</legend>
+      <label><input type="radio" name="me" value="woman"><span>Woman</span></label>
+      <label><input type="radio" name="me" value="man"><span>Man</span></label>
+      <label><input type="radio" name="me" value="nonbinary"><span>Non-binary</span></label></fieldset>
+    <fieldset><legend>I want</legend>
+      <label><input type="radio" name="want" value="woman"><span>Women</span></label>
+      <label><input type="radio" name="want" value="man"><span>Men</span></label>
+      <label><input type="radio" name="want" value="nonbinary"><span>Non-binary</span></label>
+      <label><input type="radio" name="want" value="any"><span>Anyone</span></label></fieldset>
+    <div class="line"><span id="froml">From</span><button type="button" id="place2" aria-haspopup="dialog" aria-labelledby="froml place2"></button><select id="to" hidden></select></div>
+    <div class="line" id="ours" hidden><label for="from">I'm in</label><select id="from"></select></div>
+    <label class="check" for="adult"><input type="checkbox" id="adult"> I'm 18 or older, and I'll be kind</label>
+    <p class="err" id="err" role="alert"></p>
+    <button class="go big" type="submit" id="go">Find my date</button>
+    <p id="known"></p>
+  </form>
+</main>
+
+<main id="wait" hidden>
+  <div id="sky" aria-hidden="true"></div>
+  <h2 id="waith" tabindex="-1"></h2>
+  <p id="waitp" role="status"></p>
+  <div id="world" aria-hidden="true"><canvas id="globe"></canvas></div>
+  <div id="met" aria-hidden="true" hidden></div>
+  <div id="waitb">
+    <p id="clock" aria-hidden="true"><i></i><span>Searching</span><b id="time"></b></p>
+    <p id="tip"></p>
+    <button type="button" class="go" id="widen" hidden>Search the whole world</button>
+    <div class="acts"><button type="button" id="link"></button><button type="button" id="stop">Stop</button></div>
+  </div>
+</main>
+
+<main id="chat" hidden>
+  <div id="top">
+  <div id="bar"><div id="face" aria-hidden="true"></div><i id="dot" aria-hidden="true"></i><div id="title2"><strong id="name" tabindex="-1"></strong><span id="place"></span></div><button type="button" class="go" id="keep"></button><button type="button" id="swap" aria-label="Swap socials" data-tip="Swap socials"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500L3.500 8 8 12.500M3.500 8H19M16 11.500l4.500 4.500-4.500 4.500M20.500 16H5"/></svg></button><button type="button" id="skip" data-tip="Skip to someone new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7ZM19 5v14"/></svg><span>Next</span></button><button type="button" id="report" aria-label="Report" data-tip="Report this chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/></svg></button><button type="button" id="leave"><span>Leave</span></button></div>
+  <div id="card"><p id="ask"></p><button type="button" id="ask2" aria-label="New question" title="New question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></svg></button></div>
+  </div>
+  <ol id="log" aria-live="polite" tabindex="0" aria-label="Your chat"></ol>
+  <div id="marks" role="group" aria-label="React" hidden></div>
+  <p id="note" role="status"></p>
+  <div id="starters" role="group" aria-label="Conversation starters">
+    <button type="button" id="fresh" aria-label="Show new starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></svg></button>
+    <div id="strip"><div id="ideas"></div><button type="button" id="prev" aria-label="Earlier starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><button type="button" id="more" aria-label="More starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
+  </div>
+  <form id="say"><div id="emojis" role="group" aria-label="Emoji" hidden></div><div id="box"><button type="button" id="smile" aria-label="Emoji" aria-expanded="false" aria-controls="emojis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M8 14.500q4 4 8 0M9 9.500v.01M15 9.500v.01"/></svg></button><label class="sr" for="text">Your message</label><input id="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="say something"></div><button class="go" type="submit">Send</button></form>
+  <section id="after" aria-labelledby="endh" hidden>
+    <div id="endface" aria-hidden="true"></div><h2 id="endh" tabindex="-1"></h2><p id="endp"></p>
+    <div class="row"><button type="button" class="go" id="next">Find someone again</button><button type="button" id="done">Go home</button></div>
+    <button type="button" id="report2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/></svg>Report this chat</button>
+  </section>
+</main>
+
+<div id="crowd" aria-hidden="true"></div>
+<footer id="foot">Nobody knows who you are. A chat is only saved, for review, if someone reports it.</footer>
+
+<dialog id="where" aria-labelledby="whereh"><div id="wheretop"><h2 id="whereh">Where from?</h2><button type="button" data-close>Close</button></div><input id="seekc" type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off" enterkeyhint="done"><ul id="places"></ul><p id="nowhere" role="status"></p></dialog>
+<dialog id="list" aria-labelledby="listh"><h2 id="listh">Friends</h2><p>They're saved only in this browser. You can talk when you're both here.</p><ul id="people"></ul><button type="button" data-close>Close</button></dialog>
+<dialog id="trade" aria-labelledby="tradeh"><h2 id="tradeh"></h2><p id="tradep"></p><div id="apps" role="group" aria-labelledby="tradeh"></div>
+  <form id="mine" novalidate><p id="minep"></p><div id="names"></div><p id="tradee" role="alert"></p><div class="row"><button type="submit" class="go" id="dotrade"></button><button type="button" data-close>Cancel</button></div></form></dialog>
+<dialog id="why" aria-labelledby="whyh"><h2 id="whyh">What's wrong?</h2><p>This ends the chat and sends its last 30 messages to our reviewers. They aren't told who you are.</p><div class="pick" id="reasons"></div><button type="button" data-close>Cancel</button></dialog>
+<dialog id="help" aria-labelledby="helph"><h2 id="helph">You deserve more than a stranger right now.</h2>
+  <p>It sounds like you might be carrying something really heavy. We didn't send that message. Please talk to a person who is trained for this, even if you aren't sure it's serious enough.</p>
+  <ul><li>India: call Tele-MANAS on <a href="tel:14416">14416</a></li><li>United States: call or text <a href="tel:988">988</a></li><li>Anywhere else: <a href="https://findahelpline.com">findahelpline.com</a></li><li>In danger right now: call your local emergency number</li></ul>
+  <button type="button" class="go" data-close>Close</button></dialog>
+<script src="/socket.io/socket.io.min.js" defer></script>
+<script type="module" src="/psst/app.js"></script>
+</body>
+</html>

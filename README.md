@@ -32,6 +32,22 @@ Open `http://localhost:3000`. Copy `apps/web/.env.example` to
 `apps/web/.env.local` and provide the required local values before exercising
 authenticated API flows.
 
+## Psst (blind dates and blind friendships)
+
+A standalone page at `/psst`. People choose a blind date or a blind friendship, their gender,
+who they want to meet and a country to meet someone from. Their own country comes from their
+device's time zone, never from their address. Two people are paired
+only when each fits what the other asked for. They see a made-up name, the other's country and
+a shared question; gender and the other choices are never sent. If both choose "Keep in touch" they become friends: each browser saves a shared random key, and they
+can knock when both are online.
+
+The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,
+chats and blocks live in memory, so run **one process only**, and a restart ends every chat.
+Messages are never logged or saved, except that a report stores the last 30 for reviewers at
+`/admin-dashboard/psst` for 30 days. Blocks use a hash of the address with a key that changes
+daily. Links and contact details are refused until both people keep each other. The 18+ check
+is only what people say about themselves.
+
 ## You too? (anonymous thought pile)
 
 A standalone page at `/you-too`, with its API under `/api/pile` and code in
@@ -44,10 +60,22 @@ npm run dev                                  # then open http://localhost:3000/y
 ```
 
 Matching runs on this server; notes are not sent to an outside AI service. A stored note
-holds its text, its matching vector, the day of the daily question it answers (if any), a hash of the writer's random key, two counters, a
-hidden flag and an expiry day. Notes are deleted after 30 days. Daily questions
-live in `pile/questions.js` and change at midnight UTC; today's answers are only sent to
-someone who has answered.
+holds its text, its matching vector, an optional feeling, which words its writer agreed to
+hide (if any), a hash of the writer's random key, counters, a hidden flag and an expiry day.
+Notes are deleted after 30 days.
+
+The first screen is the covered note of the day: one real note with some words scribbled out,
+the same for everyone, changing at midnight UTC. Only a note's writer can cover it, and an
+administrator gives it a day under "Covered notes" at `/admin-dashboard/pile`. A day without
+one opens on the writing page instead. The hidden words are only sent in answer to a guess.
+Wrong guesses are counted but never stored; some close ones are kept and shown to others.
+
+A note can carry one of the feelings in `public/you-too/feelings.js`, which the page and server
+share. It sets the paper's colour and which fixed replies strangers can leave. Only counts of
+each reply are stored, and only the writer sees them, under "While you were away".
+
+A week after a thought is written, its writer is asked "Is it still true?", and people with
+the same thought see the combined count. "Burn it" runs in the browser and sends nothing.
 
 Two reports from different people hide a note. Administrators with the `operations` or
 `super-admin` scope review notes at `/admin-dashboard/pile`; each decision is written to the

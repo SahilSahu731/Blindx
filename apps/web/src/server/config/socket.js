@@ -9,6 +9,7 @@ import User from "../models/user.model.js";
 import { findSession, SESSION_COOKIE } from "../utils/session.js";
 import { verifyRoomGrant } from "../utils/roomGrant.js";
 import { isTelehealthWindowOpen, TELEHEALTH_POLICY_VERSION } from "../utils/telehealth.js";
+import { openPsst } from "../psst/live.js";
 import { socketCorrelationId, writeSocketAudit } from "../utils/socketAudit.js";
 
 let io;
@@ -300,6 +301,9 @@ export const initSocket = (server) => {
       }
     });
   });
+
+  // Anonymous strangers get their own namespace. The sign-in check above guards only Curevo's.
+  openPsst(io);
 
   return io;
 };

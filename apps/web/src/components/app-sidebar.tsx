@@ -71,6 +71,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { title: "Users", url: "/admin-dashboard/users", icon: Users },
     { title: "Feedback", url: "/admin-dashboard/feedback", icon: Inbox },
     { title: "You too? notes", url: "/admin-dashboard/pile", icon: StickyNote },
+    { title: "Psst reports", url: "/admin-dashboard/psst", icon: StickyNote },
     { title: "Notifications", url: "/admin-dashboard/notifications", icon: Bell },
     { title: "Profile", url: "/profile", icon: User },
     { title: "Settings", url: "/profile", icon: Settings },

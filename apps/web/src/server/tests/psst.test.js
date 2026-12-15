@@ -1,0 +1,280 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { after, before, beforeEach, test } from "node:test";
+
+import mongoose from "mongoose";
+import { Server } from "socket.io";
+import { io as connect } from "socket.io-client";
+
+import { TAPS } from "../../../public/psst/questions.js";
+import { APPS, username } from "../../../public/psst/socials.js";
+import { saysMinor, scan } from "../pile/safety.js";
+
+process.env.PSST_GRACE_MS = "400";
+
+test("people who say they are under 18 are noticed, and ordinary numbers are not", () => {
+  for (const text of ["I'm 15", "im 14 btw", "16 f india", "m17", "i am 13 years old", "I'm a minor", "im in 9th grade"]) assert.ok(saysMinor(text), text);
+  for (const text of ["I'm 25", "I'm 10 minutes late", "i'm 9 months pregnant", "I am 12 years sober", "im 15k in debt", "I'm 6.5 feet tall", "I have 16 cats", "room 15 floor 3", "my son is 15", "I'm 100 percent sure"]) assert.ok(!saysMinor(text), text);
+});
+
+test("short replies are fine in a chat, contact details and abuse are not", () => {
+  for (const text of ["k", "?", "😂", "haha same"]) assert.equal(scan(text), null, text);
+  assert.equal(scan("find me on insta: someone"), "PRIVATE");
+  assert.equal(scan("kys"), "ABUSE");
+});
+
+test("every conversation starter can really be sent", () => {
+  for (const text of Object.values(TAPS).flat()) { assert.equal(scan(text), null, text); assert.ok(!saysMinor(text), text); }
+});
+
+test("usernames are tidied, and links and phone numbers are refused", () => {
+  assert.equal(username(" @some.one_1 "), "some.one_1");
+  for (const bad of ["", "a", "https://x.com/me", "x.com/me", "+91 98765 43210", "9876543210", "two words", "<b>hi</b>"]) assert.equal(username(bad), null, bad);
+  for (const { url } of Object.values(APPS)) if (url) assert.match(url, /^https:/);
+});
+
+// Its own database, because test files run side by side.
+const uri = process.env.PILE_TEST_DB?.replace("pile_test", "pile_test_psst");
+const live = (name, work) => test(name, { skip: uri ? false : "set PILE_TEST_DB to run" }, work);
+let http;
+let io;
+let url;
+let open = [];
+let PsstReport;
+
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+/** A visitor: `on(event)` resolves with the next one, even if it already came. `from` is a pretend address. */
+const visitor = async (from, auth) => {
+  const socket = connect(`${url}/psst`, { transports: ["websocket"], forceNew: true, reconnection: false, auth, extraHeaders: { "x-forwarded-for": from } });
+  open.push(socket);
+  const inbox = {};
+  const waiters = {};
+  socket.onAny((event, data) => { const next = waiters[event]?.shift(); if (next) next(data); else (inbox[event] ??= []).push(data); });
+  const on = (event) => inbox[event]?.length ? Promise.resolve(inbox[event].shift()) : Promise.race([
+    new Promise((resolve) => { (waiters[event] ??= []).push(resolve); }),
+    wait(8000).then(() => { throw new Error(`no ${event}`); }),
+  ]);
+  const ask = (event, data = {}) => socket.timeout(8000).emitWithAck(event, data);
+  const hello = await on("hello");
+  return { socket, on, ask, hello, inbox, find: (seek) => ask("find", { ...EASY, ...seek }) };
+};
+const EASY = { mode: "friend", me: "woman", want: "any", from: "IN", to: "any", adult: true };
+let last = 0;
+const address = () => `10.0.${Math.floor((last += 1) / 250)}.${last % 250}`;
+const pair = async () => {
+  const [a, b] = [await visitor(address()), await visitor(address())];
+  await a.find(); await b.find({ me: "man", from: "BR" });
+  return [a, b, await a.on("met"), await b.on("met")];
+};
+
+live("reactions reach the other person, can change, and go away", async () => {
+  const [a, b] = await pair();
+  const { n } = await a.ask("say", { text: "hello there" });
+  assert.ok((await b.ask("react", { n, emoji: "😂" })).ok);
+  assert.deepEqual(await a.on("reacted"), { n, emoji: "😂" });
+  assert.ok((await a.ask("react", { n, emoji: "🔥" })).ok);
+  assert.deepEqual(await b.on("reacted"), { n, emoji: "🔥" });
+  // Someone who reloads still sees both, the right way round.
+  a.socket.disconnect();
+  const again = await visitor("10.9.9.9", { token: a.hello.token });
+  assert.deepEqual(again.hello.chat.said[0].marks, { mine: "🔥", theirs: "😂" });
+  assert.ok((await b.ask("react", { n, emoji: null })).ok);
+  assert.deepEqual(await again.on("reacted"), { n, emoji: null });
+  assert.equal((await b.ask("react", { n, emoji: "any text" })).code, "INVALID");
+  assert.equal((await b.ask("react", { n: 999, emoji: "👍" })).code, "OLD");
+  await b.ask("leave");
+  assert.equal((await b.ask("react", { n, emoji: "👍" })).code, "GONE");
+});
+
+live("a swap shows nothing until both sides give, and then shows both at once", async () => {
+  const [a, b] = await pair();
+  assert.equal((await a.ask("swap", { want: ["instagram"], give: [{ app: "discord", name: "https://evil.example" }] })).code, "USERNAME");
+  assert.equal((await a.ask("swap", { want: ["myspace"], give: [] })).code, "INVALID");
+  assert.ok((await a.ask("swap", { want: ["instagram", "snapchat"], give: [{ app: "discord", name: "@secret.koala" }] })).ok);
+  const seen = await b.on("swap");
+  assert.deepEqual(seen, { want: ["instagram", "snapchat"], offers: ["discord"] });
+  assert.equal((await a.ask("swapback", { give: [{ app: "x", name: "me_myself" }] })).code, "CLOSED");
+  assert.equal((await b.ask("swap", { want: ["x"], give: [] })).code, "OPEN");
+  // Reloading before answering doesn't give the username away either.
+  b.socket.disconnect();
+  const again = await visitor("10.9.9.8", { token: b.hello.token });
+  assert.deepEqual(again.hello.chat.swap, { mine: false, want: ["instagram", "snapchat"], offers: ["discord"] });
+  assert.ok(!JSON.stringify(again.hello).includes("secret.koala"));
+  // They give something else than what was asked: their choice.
+  assert.ok((await again.ask("swapback", { give: [{ app: "spotify", name: "otter" }] })).ok);
+  assert.deepEqual(await a.on("swapped"), { theirs: { spotify: "otter" }, yours: { discord: "secret.koala" } });
+  assert.deepEqual(await again.on("swapped"), { theirs: { discord: "secret.koala" }, yours: { spotify: "otter" } });
+  assert.equal((await again.ask("swapback", { give: [] })).code, "CLOSED");
+  // A report keeps the messages, never the usernames.
+  await a.ask("say", { text: "hello there" });
+  assert.ok((await again.ask("report", { reason: "other" })).ok);
+  assert.ok(!JSON.stringify(await PsstReport.find().lean()).includes("secret.koala"));
+  assert.equal((await a.ask("swap", { want: ["x"], give: [] })).code, "GONE");
+});
+
+live("a swap can be refused or taken back, and nobody can keep asking", async () => {
+  const [a, b] = await pair();
+  const want = { want: ["x"], give: [{ app: "x", name: "hidden_one" }] };
+  await a.ask("swap", want); await b.on("swap");
+  assert.ok((await b.ask("swapback", { give: [] })).ok);
+  await a.on("noswap");
+  await a.ask("swap", want); await b.on("swap");
+  await a.ask("unswap"); await b.on("unswap");
+  assert.equal((await b.ask("swapback", { give: [{ app: "x", name: "other_one" }] })).code, "CLOSED");
+  for (let i = 0; i < 2; i += 1) { await a.ask("swap", want); await a.ask("unswap"); }
+  assert.equal((await a.ask("swap", want)).code, "ASKED");
+  assert.equal(b.inbox.swapped, undefined);
+});
+
+before(async () => {
+  if (!uri) return;
+  assert.match(uri, /pile_test/);
+  await mongoose.connect(uri);
+  ({ default: PsstReport } = await import("../psst/report.model.js"));
+  const { openPsst } = await import("../psst/live.js");
+  http = createServer();
+  io = new Server(http);
+  openPsst(io);
+  await new Promise((resolve) => { http.listen(0, "127.0.0.1", resolve); });
+  url = `http://127.0.0.1:${http.address().port}`;
+});
+beforeEach(async () => {
+  if (!uri) return;
+  open.forEach((socket) => socket.disconnect());
+  open = [];
+  await wait(500);
+  await PsstReport.deleteMany({});
+});
+after(async () => {
+  if (!uri) return;
+  open.forEach((socket) => socket.disconnect());
+  await io.close();
+  await mongoose.connection.dropDatabase();
+  await mongoose.disconnect();
+});
+
+live("two strangers meet, get the same question, then talk", async () => {
+  const [a, b, forA, forB] = await pair();
+  assert.deepEqual([forA.country, forB.country, forA.mode], ["BR", "IN", "friend"]);
+  assert.ok(forA.question && forA.question === forB.question);
+  assert.ok(!JSON.stringify(forB).includes("woman"), "nobody is told the other person's answers, except their country");
+  await a.ask("question");
+  const next = await b.on("question");
+  assert.ok(next.text !== forA.question && !next.mine);
+  assert.equal(forA.them, forB.you);
+  assert.notEqual(forA.them, forA.you);
+  assert.ok(!JSON.stringify([forA, forB]).includes(b.hello.token), "never sent the other person's token");
+  assert.equal((await a.ask("say", { text: "hey" })).n, 1);
+  assert.deepEqual(await b.on("said"), { n: 1, text: "hey" });
+  await b.ask("leave");
+  assert.deepEqual(await a.on("over"), { why: "left" });
+  assert.equal((await a.ask("say", { text: "hello?" })).code, "GONE");
+  await a.find(); await b.find();
+  await wait(300);
+  assert.equal(a.inbox.met, undefined, "not the same person twice in a row");
+});
+
+live("both people have to fit what the other asked for", async () => {
+  const tries = [
+    [{ mode: "date" }, { mode: "friend" }, false],
+    [{ me: "woman", want: "man" }, { me: "woman", want: "any" }, false],
+    [{ me: "woman", want: "any" }, { me: "man", want: "man" }, false],
+    [{ from: "IN", to: "JP" }, { from: "BR", to: "any" }, false],
+    [{ from: "IN", to: "any" }, { from: "JP", to: "BR" }, false],
+    [{ mode: "date", me: "woman", want: "man", from: "IN", to: "JP" }, { mode: "date", me: "man", want: "woman", from: "JP", to: "any" }, true],
+    [{ me: "nonbinary", want: "nonbinary" }, { me: "nonbinary", want: "any" }, true],
+  ];
+  for (const [one, two, fits] of tries) {
+    const [a, b] = [await visitor(address()), await visitor(address())];
+    await a.find(one); await b.find(two);
+    await wait(80);
+    assert.equal(Boolean(a.inbox.met && b.inbox.met), fits, JSON.stringify([one, two]));
+    a.socket.disconnect(); b.socket.disconnect();
+  }
+});
+
+live("widening a search finds someone who was already waiting", async () => {
+  const [a, b] = [await visitor(address()), await visitor(address())];
+  await b.find({ from: "BR" });
+  await a.find({ to: "JP" });
+  await a.find({ to: "any" });
+  assert.equal((await a.on("met")).country, "BR");
+});
+
+live("nobody is matched without agreeing they are an adult, or with made-up answers", async () => {
+  const a = await visitor(address());
+  for (const seek of [{ adult: false }, { me: "x" }, { from: "ZZ" }, { from: "toString" }, { to: "" }, { extra: 1 }]) assert.equal((await a.find(seek)).code, "INVALID", JSON.stringify(seek));
+  assert.equal((await a.ask("find", "x")).code, "INVALID");
+});
+
+live("someone who says they are a child is removed and cannot rejoin", async () => {
+  const [a, b] = await pair();
+  assert.equal((await a.ask("say", { text: "im 15 btw" })).code, "ADULTS");
+  await b.on("over");
+  assert.equal(b.inbox.said, undefined, "the message was not passed on");
+  assert.equal((await a.find()).code, "BLOCKED");
+});
+
+live("keeping is secret until it is mutual, then friends can find each other again", async () => {
+  const [a, b, forA] = await pair();
+  assert.equal((await a.ask("say", { text: "insta: me" })).code, "PRIVATE");
+  assert.equal((await a.ask("say", { text: "I want to die" })).code, "CRISIS");
+  await a.ask("keep");
+  await wait(200);
+  assert.equal(b.inbox.friends, undefined, "the other person is not told");
+  await b.ask("keep");
+  const [mine, theirs] = [await a.on("friends"), await b.on("friends")];
+  assert.equal(mine.key, theirs.key);
+  assert.deepEqual([mine.name, mine.you], [forA.them, forA.you]);
+  assert.equal((await a.ask("say", { text: "insta: me" })).ok, true, "friends may swap details");
+
+  a.socket.disconnect(); b.socket.disconnect();
+  await wait(900);
+  const [c, d] = [await visitor(address()), await visitor(address())];
+  const stranger = await visitor(address());
+  assert.equal((await stranger.ask("knock", { key: mine.key })).code, "GONE", "the key is needed first");
+  await c.ask("friends", { keys: [mine.key] });
+  assert.equal((await c.on("friend")).here, false);
+  await d.ask("friends", { keys: [mine.key] });
+  assert.equal((await c.on("friend")).here, true);
+  assert.equal((await d.ask("answer", { key: mine.key, yes: true })).code, "GONE", "nobody knocked");
+  await c.ask("knock", { key: mine.key });
+  assert.deepEqual(await d.on("knocked"), { key: mine.key });
+  await d.ask("answer", { key: mine.key, yes: true });
+  assert.equal((await c.on("met")).friend, mine.key);
+});
+
+live("a dropped connection can pick the chat up again, but not for long", async () => {
+  const [a, b] = await pair();
+  const { token } = a.hello;
+  a.socket.disconnect();
+  await b.on("away");
+  await b.ask("say", { text: "you there?" });
+  const again = await visitor(address(), { token });
+  assert.deepEqual(again.hello.chat.said.at(-1), { n: 1, text: "you there?", mine: false, marks: { mine: null, theirs: null } });
+  await b.on("back");
+  again.socket.disconnect();
+  await b.on("over");
+});
+
+live("a report keeps the messages for a reviewer, and three people's reports stop someone", async () => {
+  const { blockReported } = await import("../psst/live.js");
+  const bad = await visitor(address());
+  for (let i = 0; i < 3; i += 1) {
+    const other = await visitor(address());
+    await bad.find(); await other.find();
+    await bad.on("met"); await other.on("met");
+    await bad.ask("say", { text: "something unkind" });
+    if (i === 1) await bad.ask("leave");
+    assert.equal((await other.ask("report", { reason: "hate" })).ok, true, "also after they left");
+    assert.equal((await other.ask("report", { reason: "hate" })).code, "GONE", "once per chat");
+  }
+  assert.equal((await bad.on("stopped")).code, "BLOCKED");
+  assert.equal((await bad.find()).code, "BLOCKED");
+  const saved = await PsstReport.find().lean();
+  assert.equal(saved.length, 3);
+  assert.deepEqual(Object.keys(saved[0]).sort(), ["_id", "day", "expiresAt", "messages", "reason"], "no identity is stored");
+  assert.deepEqual(saved[0].messages.at(-1), { by: "reported", text: "something unkind" });
+  assert.equal(blockReported(saved[0]._id), true);
+  assert.equal(blockReported("nope"), false);
+});

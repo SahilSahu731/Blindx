@@ -25,6 +25,7 @@ import { validateCsrf } from "./middlewares/csrf.middleware.js";
 import { enforceProductionFreeze } from "./middlewares/productionFreeze.middleware.js";
 import pileReviewRoutes from "./pile/review.routes.js";
 import pileRoutes from "./pile/routes.js";
+import psstReviewRoutes from "./psst/review.routes.js";
 import { correlationId, noStore, rejectOperatorInjection } from "./middlewares/requestSecurity.middleware.js";
 
 const apiLimiter = rateLimit({
@@ -104,6 +105,7 @@ export function createApplication({ nextHandler } = {}) {
   app.use("/api/support", supportRoutes);
 
   app.use("/api/pile/review", pileReviewRoutes);
+  app.use("/api/psst/review", psstReviewRoutes);
   // Anonymous and unrelated to Curevo accounts: these routes never read the session.
   app.use("/api/pile", pileRoutes);
 

@@ -1,0 +1,18 @@
+import crypto from "node:crypto";
+
+import mongoose from "mongoose";
+
+export const REASONS = ["sexual", "minor", "threat", "hate", "scam", "other"];
+
+// The only thing a chat can leave behind, and only when one of the two people reports it.
+const PsstReportSchema = new mongoose.Schema({
+  _id: { type: String, default: () => crypto.randomUUID() },
+  reason: { type: String, required: true, enum: REASONS },
+  messages: { type: [{ _id: false, by: { type: String, enum: ["reporter", "reported"] }, text: String }], default: [] },
+  day: { type: String, required: true },
+  expiresAt: { type: Date, required: true },
+}, { versionKey: false, timestamps: false, collection: "psst_reports" });
+
+PsstReportSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export default mongoose.models.PsstReport || mongoose.model("PsstReport", PsstReportSchema);

@@ -32,6 +32,29 @@ Open `http://localhost:3000`. Copy `apps/web/.env.example` to
 `apps/web/.env.local` and provide the required local values before exercising
 authenticated API flows.
 
+## You too? (anonymous thought pile)
+
+A standalone page at `/you-too`, with its API under `/api/pile` and code in
+`apps/web/src/server/pile`. It shares no accounts, sessions or patient data with the
+rest of Curevo, and remains subject to the same production write freeze.
+
+```bash
+npm run pile:model --workspace @curevo/web   # once, about 135 MB, checksum verified
+npm run dev                                  # then open http://localhost:3000/you-too
+```
+
+Matching runs on this server; notes are not sent to an outside AI service. A stored note
+holds its text, its matching vector, the day of the daily question it answers (if any), a hash of the writer's random key, two counters, a
+hidden flag and an expiry day. Notes are deleted after 30 days. Daily questions
+live in `pile/questions.js` and change at midnight UTC; today's answers are only sent to
+someone who has answered.
+
+Two reports from different people hide a note. Administrators with the `operations` or
+`super-admin` scope review notes at `/admin-dashboard/pile`; each decision is written to the
+audit log without the note's words. Fonts are served from `public/you-too/fonts`, so visitors
+make no requests to other companies. The API tests need a
+throwaway database: `PILE_TEST_DB=mongodb://127.0.0.1:27017/pile_test npm test`.
+
 ## Verification
 
 ```bash

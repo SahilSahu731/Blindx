@@ -23,6 +23,8 @@ import reviewRoutes from "./routes/review.routes.js";
 import supportRoutes from "./routes/support.routes.js";
 import { validateCsrf } from "./middlewares/csrf.middleware.js";
 import { enforceProductionFreeze } from "./middlewares/productionFreeze.middleware.js";
+import pileReviewRoutes from "./pile/review.routes.js";
+import pileRoutes from "./pile/routes.js";
 import { correlationId, noStore, rejectOperatorInjection } from "./middlewares/requestSecurity.middleware.js";
 
 const apiLimiter = rateLimit({
@@ -100,6 +102,10 @@ export function createApplication({ nextHandler } = {}) {
   app.use("/api/clinic-reviews", clinicReviewRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/support", supportRoutes);
+
+  app.use("/api/pile/review", pileReviewRoutes);
+  // Anonymous and unrelated to Curevo accounts: these routes never read the session.
+  app.use("/api/pile", pileRoutes);
 
   app.use("/api", (req, res) => {
     res.status(404).json({ success: false, error: "Route not found", requestId: req.id });

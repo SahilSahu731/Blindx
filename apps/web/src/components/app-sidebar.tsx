@@ -16,6 +16,7 @@ import {
   Building2,
   LayoutDashboard,
   Bell,
+  StickyNote,
 } from "lucide-react"
 
 import {
@@ -69,6 +70,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     { title: "Doctors", url: "/admin-dashboard/doctors", icon: Stethoscope },
     { title: "Users", url: "/admin-dashboard/users", icon: Users },
     { title: "Feedback", url: "/admin-dashboard/feedback", icon: Inbox },
+    { title: "You too? notes", url: "/admin-dashboard/pile", icon: StickyNote },
     { title: "Notifications", url: "/admin-dashboard/notifications", icon: Bell },
     { title: "Profile", url: "/profile", icon: User },
     { title: "Settings", url: "/profile", icon: Settings },

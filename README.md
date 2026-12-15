@@ -44,6 +44,10 @@ can knock when both are online.
 Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
 Truth or dare and Draw together. Favs sends "What's your fav …?" as a normal message.
 
+The page is `src/app/psst/page.html`, served by `route.ts` beside it, which fills in the site address
+(`NEXT_PUBLIC_SITE_URL`) and only lets search engines in when `NEXT_PUBLIC_ALLOW_INDEXING=true`. The Buy Me a
+Coffee link and the sponsors are in `public/psst/support.js`.
+
 Photos and voice messages (`src/server/psst/media.js`, `public/psst/media.js`) travel in pieces under the
 socket's size limit and stay in memory, the newest eight per chat. The page redraws photos smaller, which
 drops their location, and they stay blurred until tapped. Recording needs https (or localhost).

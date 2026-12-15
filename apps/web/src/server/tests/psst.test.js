@@ -1,3 +1,4 @@
+import { access, readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
@@ -271,6 +272,14 @@ live("files that are not what they say, or too big, or too many, are refused", a
   let code;
   for (let i = 0; i < 7; i += 1) ({ code } = await share(b, VOICE, { kind: "voice", seconds: 1 }));
   assert.equal(code, "SLOW");
+});
+
+test("every file the page and its app info point to exists", async () => {
+  const read = (path) => readFile(new URL(`../../../${path}`, import.meta.url), "utf8");
+  const page = await read("src/app/psst/page.html");
+  const paths = new Set([...`${page}${await read("public/psst/manifest.webmanifest")}`.matchAll(/"(?:\{\{site\}\})?(\/(?:psst|you-too)\/[\w./-]+)"/g)].map(([, path]) => path));
+  assert.ok(paths.size > 8);
+  for (const path of paths) await access(new URL(`../../../public${path}`, import.meta.url));
 });
 
 test("a chat only holds on to the newest files", () => {

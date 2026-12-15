@@ -5,6 +5,7 @@ import { record, shrink, upload } from "./media.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
+import { COFFEE, SPONSORS } from "./support.js";
 import { APPS, logo, profile, username } from "./socials.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ const show = (next) => {
   screen = next;
   for (const id of ["home", "wait", "chat"]) $(id).hidden = id !== next;
   if (next !== "wait") globe.stop();
-  document.body.classList.toggle("talking", next === "chat"); $("crowd").hidden = $("foot").hidden = next !== "home";
+  document.body.classList.toggle("talking", next === "chat"); $("crowd").hidden = $("foot").hidden = $("coffee").hidden = next !== "home";
 };
 
 /* ---------- the crowd: drawings, not the people who are here ---------- */
@@ -712,7 +713,17 @@ const look = async () => {
 };
 const home = () => { clearTimeout(patience); chat = null; show("home"); };
 
+// The loading screen goes once we know where you were: the home page, or a chat that is still open.
+let loaded = false;
+const reveal = () => {
+  if (loaded) return;
+  loaded = true;
+  // On a fast connection it stays just long enough not to flash.
+  setTimeout(() => { $("load").classList.add("off"); setTimeout(() => $("load").remove(), 450); }, Math.max(0, 700 - performance.now()));
+};
+setTimeout(reveal, 3000);
 socket.on("hello", (data) => {
+  reveal();
   save(sessionStorage, "psst.token", data.token); count(data.here);
   if (friends.length) ask("friends", { keys: friends.map((friend) => friend.key) });
   if (data.chat) openChat(data.chat, false);
@@ -720,6 +731,7 @@ socket.on("hello", (data) => {
   else if (screen === "wait" && !data.waiting && !chat) look();
 });
 socket.on("connect_error", (error) => {
+  reveal();
   $("here").textContent = "";
   if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "Psst is closed for now. Come back soon." : "We can't reach Psst right now. Still trying."; }
 });
@@ -881,14 +893,32 @@ $("start").onsubmit = (event) => {
 $("widen").onclick = () => { seek = { ...seek, to: "any" }; look(); };
 $("stop").onclick = () => { ask("stop"); home(); };
 const INVITE = "Invite a friend";
-$("link").textContent = INVITE;
-$("link").onclick = async () => {
-  const url = `${location.origin}/psst`;
-  // Phones open their own share sheet; everything else copies the link.
-  if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Psst.", url }); } catch { /* They closed it. */ } return; }
-  try { await navigator.clipboard.writeText(url); $("link").textContent = "Link copied"; } catch { $("link").textContent = `${location.host}/psst`; }
-  setTimeout(() => { $("link").textContent = INVITE; }, 4000);
-};
+for (const id of ["link", "link2"]) {
+  $(id).textContent = INVITE;
+  $(id).onclick = async () => {
+    const url = `${location.origin}/psst`;
+    // Phones open their own share sheet; everything else copies the link.
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Psst.", url }); } catch { /* They closed it. */ } return; }
+    try { await navigator.clipboard.writeText(url); $(id).textContent = "Link copied"; } catch { $(id).textContent = `${location.host}/psst`; }
+    setTimeout(() => { $(id).textContent = INVITE; }, 4000);
+  };
+}
+
+/* ---------- below the first screen ---------- */
+const glide = (to) => to.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+$("coffee").onclick = () => glide($("support"));
+$("tohow").onclick = (event) => { event.preventDefault(); glide($("about")); };
+$("totop").onclick = () => $("home").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
+// The people in the crowd can be poked, so the page passes its wheel and taps along.
+$("crowd").addEventListener("wheel", (event) => { $("home").scrollTop += event.deltaY; }, { passive: true });
+$("home").onclick = (event) => { if (event.target.matches("#home,.first")) document.elementsFromPoint(event.clientX, event.clientY).map((one) => one.closest("#crowd>div")).find(Boolean)?.click(); };
+if (COFFEE) $("buy").href = COFFEE; else { $("buy").textContent = "Coming soon"; $("buy").ariaDisabled = "true"; }
+if (SPONSORS.length) $("sponp").textContent = "Thank you for keeping Psst free.";
+$("sponsors").append(...SPONSORS.map(({ name, url, logo: src }) => {
+  const li = document.createElement("li"); const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "sponsored noopener noreferrer";
+  if (src) { const img = document.createElement("img"); img.src = src; img.alt = name; img.loading = "lazy"; link.append(img); } else link.textContent = name;
+  li.append(link); return li;
+}), ...Array.from({ length: Math.max(0, 3 - SPONSORS.length) }, () => { const li = document.createElement("li"); li.className = "free"; li.textContent = "Your logo"; return li; }));
 $("say").onsubmit = (event) => {
   event.preventDefault();
   const text = $("text").value.trim();

@@ -1,0 +1,17 @@
+{
+  "name": "Psst. Blind dates and blind friendships",
+  "short_name": "Psst",
+  "description": "Anonymous chats with strangers you can't see.",
+  "id": "/psst",
+  "start_url": "/psst",
+  "scope": "/psst",
+  "display": "standalone",
+  "background_color": "#3350e6",
+  "theme_color": "#3350e6",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    { "src": "/psst/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/psst/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/psst/icon-full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

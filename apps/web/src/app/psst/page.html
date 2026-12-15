@@ -2,18 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Psst. Blind dates and blind friendships</title>
-<meta name="description" content="Meet a stranger you can't see, for a date or a friendship. No account, no name, no photos.">
-<meta name="robots" content="noindex">
+<title>Psst. Anonymous blind dates and blind friendships</title>
+<meta name="description" content="Chat with a stranger you can't see, for a date or a friendship. Free and anonymous: no account, no real name, and it starts in seconds.">
+<meta name="robots" content="{{robots}}">
+<link rel="canonical" href="{{site}}/psst">
+<meta name="application-name" content="Psst">
+<meta name="apple-mobile-web-app-title" content="Psst">
+<meta name="theme-color" content="#3350e6">
+<meta name="rating" content="mature">
+<link rel="icon" href="/psst/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/psst/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/psst/icon-180.png">
+<link rel="manifest" href="/psst/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Psst">
+<meta property="og:title" content="Date someone you can't see.">
+<meta property="og:description" content="Anonymous chats with strangers, for a date or a friendship. No account, no name.">
+<meta property="og:url" content="{{site}}/psst">
+<meta property="og:image" content="{{site}}/psst/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A crowd of cartoon strangers, all wearing blindfolds">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Date someone you can't see.">
+<meta name="twitter:description" content="Anonymous chats with strangers, for a date or a friendship. No account, no name.">
+<meta name="twitter:image" content="{{site}}/psst/share.png">
+<meta name="twitter:image:alt" content="A crowd of cartoon strangers, all wearing blindfolds">
+<script type="application/ld+json">{{facts}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <link rel="stylesheet" href="/you-too/fonts.css">
 <link rel="stylesheet" href="/psst/style.css">
+<link rel="preload" href="/you-too/fonts/covered-by-your-grace-latin.woff2" as="font" type="font/woff2" crossorigin>
+<noscript><style>#load{display:none}</style></noscript>
 </head>
 <body>
-<header><h1>Psst.</h1><span id="here" role="status"></span><button type="button" id="friends" hidden>Friends</button></header>
+<div id="load" role="status"><img src="/psst/logo.svg" alt="" width="132" height="128"><b aria-hidden="true">Psst.</b><span class="sr">Loading</span><i aria-hidden="true"></i></div>
+<header><h1><img src="/psst/logo.svg" alt="" width="40" height="39"><span>Psst.</span></h1><span id="here" role="status"></span><button type="button" id="coffee"><span aria-hidden="true">☕</span><b>Support</b></button><button type="button" id="friends" hidden>Friends</button></header>
 <div id="knock" role="alert" hidden><span id="who"></span><button type="button" class="go" id="yes">Let them in</button><button type="button" id="no">Not now</button></div>
 
 <main id="home">
+  <div class="first">
   <h2 id="title">Go on a blind date.</h2>
   <form id="start" class="panel">
     <fieldset class="mode"><legend class="sr">What are you here for?</legend>
@@ -35,6 +63,32 @@
     <button class="go big" type="submit" id="go">Find my date</button>
     <p id="known"></p>
   </form>
+  <noscript><p>Psst needs JavaScript to find someone for you.</p></noscript>
+  </div>
+  <div id="about">
+    <section aria-labelledby="howh"><h2 id="howh">How it works</h2>
+      <ol class="cards">
+        <li><span aria-hidden="true">👋</span><h3>Say who you want to meet</h3><p>A blind date or a blind friendship, near you or anywhere in the world.</p></li>
+        <li><span aria-hidden="true">✈️</span><h3>Fly to a stranger</h3><p>A plane crosses the globe and lands in the country of the person it found.</p></li>
+        <li><span aria-hidden="true">💬</span><h3>Talk, play, stay in touch</h3><p>Chat, play games together, and swap socials only if you both want to.</p></li>
+      </ol></section>
+    <section aria-labelledby="faqh"><h2 id="faqh">Good questions</h2>
+      <div class="faq">
+        <details><summary>Is it really anonymous?</summary><p>The other person sees a made-up name and your country. There is no account, and we never ask for your name or email. They only learn what you choose to tell or send them.</p></details>
+        <details><summary>Are my chats saved?</summary><p>No. They are gone when the chat is gone. Only if one of you reports the chat, its last messages, the last drawing and the last photos and voice messages from the reported person go to a reviewer, for up to 30 days.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No, Psst is free. Coffees and sponsors help pay for the servers.</p></details>
+        <details><summary>Can I talk to the same person again?</summary><p>Yes, if you both press Keep in touch. They show up in your friends, and you can knock when you are both here. If only you press it, they are never told.</p></details>
+        <details><summary>What if someone is rude?</summary><p>Press Leave and you are out at once. Press the red flag to report them. Three reports from different people block someone for the day.</p></details>
+        <details><summary>Who can use it?</summary><p>Adults only. You have to be 18 or older. Never send money to someone you met here, and take your time before sharing who you are.</p></details>
+        <details><summary>Do I need an app?</summary><p>No, it works in the browser on your phone or computer. You can also add it to your home screen like an app.</p></details>
+      </div></section>
+    <section id="support" aria-labelledby="suph"><h2 id="suph">Keep Psst free</h2>
+      <div class="gifts">
+        <div id="cup"><span aria-hidden="true">☕</span><h3>Buy me a coffee</h3><p>I make Psst on my own. One coffee keeps the plane flying a little longer.</p><a class="go" id="buy" target="_blank" rel="noopener noreferrer">Buy me a coffee</a></div>
+        <div><h3>Sponsors</h3><p id="sponp">The first spot is open. Your logo could be right here.</p><ul id="sponsors"></ul></div>
+      </div></section>
+    <section class="bye"><img src="/psst/logo.svg" alt="" width="99" height="96" loading="lazy"><h2>Someone is out there.</h2><div class="row"><button type="button" class="go" id="totop">Find them</button><button type="button" id="link2"></button></div></section>
+  </div>
 </main>
 
 <main id="wait" hidden>
@@ -74,7 +128,7 @@
 </main>
 
 <div id="crowd" aria-hidden="true"></div>
-<footer id="foot">Nobody knows who you are. A chat is only saved, for review, if someone reports it.</footer>
+<footer id="foot">Nobody knows who you are. A chat is only saved, for review, if someone reports it. <a href="#about" id="tohow">How it works</a></footer>
 
 <dialog id="where" aria-labelledby="whereh"><div id="wheretop"><h2 id="whereh">Where from?</h2><button type="button" data-close>Close</button></div><input id="seekc" type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off" enterkeyhint="done"><ul id="places"></ul><p id="nowhere" role="status"></p></dialog>
 <dialog id="list" aria-labelledby="listh"><h2 id="listh">Friends</h2><p>They're saved only in this browser. You can talk when you're both here.</p><ul id="people"></ul><button type="button" data-close>Close</button></dialog>

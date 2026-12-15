@@ -259,6 +259,52 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) docu
 const globe = makeGlobe($("globe"));
 const THE = /^(?:United|Netherlands|Philippines|Bahamas|Maldives|Gambia|Dominican Republic|Central African|DR Congo|Caribbean|US |British Virgin|.* Islands$)/;
 const country = (code) => { const name = COUNTRIES[code]?.[0] ?? ""; return THE.test(name) ? `the ${name}` : name; };
+// A puff of little pictures, thrown out of one spot.
+const burst = (x, y, pictures, many, reach) => {
+  if (calm.matches || document.hidden) return;
+  for (let i = 0; i < many; i += 1) {
+    const bit = document.createElement("i"); bit.className = "bit"; bit.ariaHidden = "true"; bit.textContent = pictures[i % pictures.length];
+    bit.style.left = `${x - 12}px`; bit.style.top = `${y - 12}px`; document.body.append(bit);
+    const angle = -Math.PI * (0.04 + (i / (many - 1)) * 0.92); const far = reach * (0.55 + Math.random() * 0.6);
+    bit.animate([
+      { transform: "scale(.2)", opacity: 0 }, { opacity: 1, offset: 0.12 },
+      { transform: `translate(${Math.cos(angle) * far}px,${Math.sin(angle) * far}px) scale(${0.8 + Math.random() * 0.7}) rotate(${Math.random() * 120 - 60}deg)`, opacity: 1, offset: 0.55, easing: "ease-in" },
+      { transform: `translate(${Math.cos(angle) * far * 1.15}px,${Math.sin(angle) * far + reach * 0.6}px) scale(.6) rotate(${Math.random() * 240 - 120}deg)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 600, easing: "cubic-bezier(.1,.8,.3,1)", fill: "both" }).onfinish = () => bit.remove();
+  }
+};
+// The match: the plane lands where they are, then the two of you run in and bump. A tap skips it.
+const meet = (now, known) => {
+  let skip; const skipped = new Promise((done) => { skip = done; });
+  const rest = (ms) => Promise.race([skipped, new Promise((done) => { setTimeout(done, document.hidden ? 0 : ms); })]);
+  const still = () => chat === now && screen === "wait"; const date = chat.mode === "date";
+  const say = (title, ...line) => {
+    $("waith").textContent = title; $("waitp").replaceChildren(...line);
+    if (!calm.matches) $("waith").animate([{ scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
+  };
+  const land = () => { const name = document.createElement("span"); name.textContent = country(chat.country); const icon = document.createElement("i"); icon.className = "flag"; icon.ariaHidden = "true"; icon.textContent = flag(chat.country); return [icon, name]; };
+  const scene = async () => {
+    clearTimeout(patience); $("waitb").classList.add("off"); $("globe").classList.add("near");
+    if (known || !chat.country) say(`${chat.them} is here!`); else say("Found someone!", "Flying to", ...land());
+    await Promise.race([skipped, globe.found(chat.country)]);
+    if (!still()) return;
+    await rest(250);
+    if (!still()) return;
+    $("metyou").innerHTML = person(seedOf(chat.you)); $("metthem").innerHTML = person(seedOf(chat.them));
+    $("metyoun").textContent = "You"; $("metthemn").textContent = chat.them;
+    $("spark").textContent = date ? "💘" : "🙌";
+    $("met").classList.toggle("seen", Boolean(known)); $("met").hidden = false;
+    await rest(calm.matches ? 0 : 560);
+    if (!still()) return;
+    if (known || !chat.country) say(`${chat.them} is back!`); else say(date ? "It's a date!" : "It's a match!", "They're from", ...land());
+    const box = $("spark").getBoundingClientRect();
+    burst(box.left + box.width / 2, box.top + box.height / 2, date ? ["💖", "✨", "💘", "💛", "💕", "🌸"] : ["🎉", "✨", "💚", "🌟", "💛", "🎈"], 30, Math.min(330, innerWidth * 0.5));
+    try { navigator.vibrate?.([30, 50, 60]); } catch { /* not on this phone */ }
+    await rest(2000);
+  };
+  $("wait").addEventListener("pointerdown", skip);
+  return scene().finally(() => $("wait").removeEventListener("pointerdown", skip));
+};
 const openChat = async (data, fresh) => {
   const searching = screen === "wait";
   const known = data.friend && friends.find((friend) => friend.key === data.friend);
@@ -280,16 +326,18 @@ const openChat = async (data, fresh) => {
   drawKeep();
   if (fresh) ping("(!) Someone is here");
   if (searching && fresh) {
-    // The plane lands in the country of the person it really found.
-    $("waith").textContent = known ? `${chat.them} is here!` : `Found someone in ${country(chat.country)}!`;
-    $("waitp").textContent = known ? "" : `You'll know them as ${chat.them}.`; $("waitb").classList.add("off");
-    const arrival = globe.found(chat.country);
-    setTimeout(() => {
-      if (chat !== now || screen !== "wait") return;
-      $("met").innerHTML = person(seedOf(chat.them)); $("met").classList.toggle("seen", Boolean(known)); $("met").hidden = false;
-    }, document.hidden ? 0 : 1300);
-    await arrival;
+    await meet(now, known);
     if (chat !== now || screen !== "wait") return;
+    if (!calm.matches && !document.hidden) {
+      const out = $("wait").animate([{ opacity: 1 }, { opacity: 0, scale: 1.08 }], { duration: 240, easing: "ease-in", fill: "forwards" });
+      // A timer too: a tab that just went to the background never finishes its animations.
+      await Promise.race([out.finished, new Promise((done) => { setTimeout(done, 400); })]);
+      if (chat === now) show("chat");
+      out.cancel();
+      if (chat !== now) return;
+      $("chat").animate([{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }], { duration: 320, easing: "cubic-bezier(.2,.8,.3,1)" });
+      $("face").animate([{ scale: 0.3, rotate: "-25deg" }, { scale: 1.2, rotate: "6deg", offset: 0.6 }, { scale: 1, rotate: "0deg" }], { duration: 520, easing: "ease-out" });
+    }
   }
   show("chat"); drawArrows(); $("log").scrollTop = $("log").scrollHeight;
   if (chat.over) return;
@@ -713,7 +761,7 @@ const ask = async (event, data) => {
 const look = async () => {
   save(sessionStorage, "psst.seek", seek);
   chat = null; show("wait"); waiting(); drawBacker(); clock(); globe.start(seek.from, seek.to);
-  $("waitb").classList.remove("off"); $("met").hidden = true; $("widen").hidden = true; clearTimeout(patience);
+  $("waitb").classList.remove("off"); $("met").hidden = true; $("globe").classList.remove("near"); $("widen").hidden = true; clearTimeout(patience);
   if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = false; }, 12_000);
   $("waith").focus({ preventScroll: true });
   const first = !load(localStorage, "psst.counted", false);
@@ -941,25 +989,15 @@ const INVITE = "Invite a friend";
 // The plane takes off from the button, with a puff of hearts and stars.
 const launch = (button) => {
   if (calm.matches) return;
-  const plane = button.querySelector(".plane"); const box = plane.getBoundingClientRect(); const all = [];
+  const plane = button.querySelector(".plane"); const box = plane.getBoundingClientRect();
   const fly = plane.cloneNode(true); fly.setAttribute("class", "flying"); fly.style.left = `${box.left}px`; fly.style.top = `${box.top}px`; document.body.append(fly);
   const far = Math.min(innerWidth * 0.75, innerWidth - box.left + 60);
-  all.push([fly, fly.animate([
+  fly.animate([
     { transform: "none" }, { transform: "translate(-10px,5px) rotate(-8deg)", offset: 0.14, easing: "ease-in" },
     { transform: `translate(${far * 0.45}px,${-box.top * 0.35}px) scale(1.9) rotate(-6deg)`, offset: 0.6 }, { transform: `translate(${far}px,${-box.top - 80}px) scale(2.6) rotate(-24deg)` },
-  ], { duration: 1300, easing: "ease-in-out", fill: "forwards" })]);
-  for (let i = 0; i < 12; i += 1) {
-    const bit = document.createElement("i"); bit.className = "bit"; bit.ariaHidden = "true"; bit.textContent = ["💛", "💌", "✨", "💕"][i % 4];
-    bit.style.left = `${box.left}px`; bit.style.top = `${box.top}px`; document.body.append(bit);
-    const angle = -Math.PI * (0.08 + (i / 11) * 0.84); const reach = 70 + Math.random() * 70;
-    all.push([bit, bit.animate([
-      { transform: "scale(.2)", opacity: 0 }, { opacity: 1, offset: 0.2 },
-      { transform: `translate(${Math.cos(angle) * reach}px,${Math.sin(angle) * reach}px) scale(1) rotate(${Math.random() * 80 - 40}deg)`, opacity: 1, offset: 0.6 },
-      { transform: `translate(${Math.cos(angle) * reach * 1.1}px,${Math.sin(angle) * reach + 46}px) scale(.7)`, opacity: 0 },
-    ], { duration: 1100 + Math.random() * 400, delay: 120, easing: "ease-out", fill: "both" })]);
-  }
+  ], { duration: 1300, easing: "ease-in-out", fill: "forwards" }).onfinish = () => fly.remove();
+  burst(box.left + 12, box.top + 12, ["💛", "💌", "✨", "💕"], 12, 130);
   button.classList.add("away"); setTimeout(() => button.classList.remove("away"), 1500);
-  setTimeout(() => { for (const [one] of all) one.remove(); }, 1800);
 };
 for (const id of ["link", "link2"]) {
   const button = $(id); const label = button.querySelector("span"); let back;

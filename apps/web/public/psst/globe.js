@@ -113,7 +113,19 @@ export function makeGlobe(canvas) {
     };
     pin(home, "#ff9fc0", false);
     if (goal && !spot) pin(goal, "#ffd83b", true);
-    if (landed) pin(spot, "#ffd83b", true);
+    if (landed) {
+      // Touchdown: a flash, and waves running out over the sea.
+      const [x, y, depth] = turn(spot); const age = now - landed;
+      if (depth > 0 && age < 1500 && !calm.matches) {
+        if (age < 420) { pen.globalAlpha = 1 - age / 420; pen.fillStyle = "#fff6c9"; pen.beginPath(); pen.arc(x, y, size * (0.02 + age / 420 * 0.1), 0, 7); pen.fill(); }
+        for (const [lag, colour] of [[0, "#ffd83b"], [160, "#ff9fc0"], [320, "#fffefb"]]) {
+          const grow = (age - lag) / 1100; if (grow <= 0 || grow >= 1) continue;
+          pen.globalAlpha = 1 - grow; pen.strokeStyle = colour; pen.lineWidth = size * 0.014 * (1 - grow);
+          pen.beginPath(); pen.arc(x, y, size * (0.02 + (1 - (1 - grow) ** 3) * 0.3), 0, 7); pen.stroke();
+        }
+      }
+      pin(spot, "#ffd83b", true);
+    }
     if (landed || calm.matches) return;
 
     const height = 1.04 + Math.sin(Math.PI * t) * 0.13;
@@ -144,12 +156,12 @@ export function makeGlobe(canvas) {
       if (calm.matches) look = goal ?? home; else wander(performance.now());
       frame = requestAnimationFrame(loop);
     },
-    /** Flies to where the person really is. Resolves after the landing, also in a tab nobody is looking at. */
+    /** Flies to where the person really is. Resolves on touchdown, at once in a tab nobody is looking at. */
     found(code) {
       spot = place(code) ?? home;
-      const now = performance.now(); const t = leg ? Math.min(1, (now - leg.start) / leg.ms) : 1;
-      fly(leg ? along(leg.from, leg.to, ease(t)) : home, spot, calm.matches ? 1 : 1300);
-      return new Promise((resolve) => { setTimeout(resolve, document.hidden ? 0 : 3000); });
+      const now = performance.now(); const t = leg ? Math.min(1, (now - leg.start) / leg.ms) : 1; const ms = calm.matches ? 1 : 1400;
+      fly(leg ? along(leg.from, leg.to, ease(t)) : home, spot, ms);
+      return new Promise((resolve) => { setTimeout(resolve, document.hidden ? 0 : ms); });
     },
     stop() { cancelAnimationFrame(frame); frame = 0; },
   };

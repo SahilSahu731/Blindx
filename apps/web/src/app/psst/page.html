@@ -37,12 +37,13 @@
 </head>
 <body>
 <div id="load" role="status"><img src="/psst/logo.svg" alt="" width="132" height="128"><b aria-hidden="true">Psst.</b><span class="sr">Loading</span><i aria-hidden="true"></i></div>
-<header><h1><img src="/psst/logo.svg" alt="" width="40" height="39"><span>Psst.</span></h1><div id="now"><span id="here" role="status"></span><small id="total" hidden></small></div><button type="button" id="coffee" aria-label="Support Psst"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.500 6.500c-1.200-1.300 1.200-2.200 0-3.800M12.500 6.500c-1.200-1.300 1.200-2.200 0-3.800"/><path d="M4 9.500h13v5.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#fff"/><path d="M17 11h1.300a2.700 2.700 0 0 1 0 5.400H16.800"/></svg><b>Support</b></button><button type="button" id="friends" hidden>Friends</button></header>
+<header><h1><img src="/psst/logo.svg" alt="" width="40" height="39"><span>Psst.</span></h1><span id="here" role="status"></span><button type="button" id="coffee" aria-label="Support Psst"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.500 6.500c-1.200-1.300 1.200-2.200 0-3.800M12.500 6.500c-1.200-1.300 1.200-2.200 0-3.800"/><path d="M4 9.500h13v5.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#fff"/><path d="M17 11h1.300a2.700 2.700 0 0 1 0 5.400H16.800"/></svg><b>Support</b></button><button type="button" id="friends" hidden>Friends</button></header>
 <div id="knock" role="alert" hidden><span id="who"></span><button type="button" class="go" id="yes">Let them in</button><button type="button" id="no">Not now</button></div>
 
 <main id="home">
   <div class="first">
   <h2 id="title">Go on a blind date.</h2>
+  <p id="total" hidden><span id="faces" aria-hidden="true"></span><b></b> <span></span></p>
   <form id="start" class="panel">
     <fieldset class="mode"><legend class="sr">What are you here for?</legend>
       <label><input type="radio" name="mode" value="date" checked><span><i class="duo" id="duo1" aria-hidden="true"></i>Blind date</span></label>

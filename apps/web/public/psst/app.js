@@ -755,11 +755,18 @@ socket.on("disconnect", (reason) => {
 });
 // The dot is only for the live number, not for messages in the same place.
 const sayHere = (text, live = false) => { $("here").textContent = text; $("here").classList.toggle("live", live); };
+const drawLive = (here) => {
+  sayHere("", true);
+  if (here < 2) { $("here").textContent = "Just you"; return; }
+  const number = document.createElement("b"); number.textContent = here.toLocaleString(); const now = document.createElement("i"); now.textContent = " now"; $("here").append(number, " live", now);
+};
 let joined = 0; let climbing;
 const drawTotal = (total) => {
   if (!total || total === joined) return;
   const from = joined; joined = total; $("total").hidden = false; cancelAnimationFrame(climbing);
-  const write = (n) => { $("total").textContent = `${n.toLocaleString()} joined`; };
+  const write = (n) => { $("total").querySelector("b").textContent = n.toLocaleString(); };
+  $("total").lastElementChild.textContent = total === 1 ? "person has joined" : "people have joined";
+  if ($("faces").childElementCount < Math.min(total, 4)) $("faces").innerHTML = [5, 22, 41, 63].slice(0, total).map((seed) => `<i>${face(seed)}</i>`).join("");
   if (calm.matches || document.hidden) { write(total); return; }
   const began = performance.now();
   const climb = (time) => {
@@ -772,7 +779,7 @@ const drawTotal = (total) => {
 };
 const count = (here, total) => {
   const crowded = online > 1;
-  online = here; sayHere(here > 1 ? `${here} here now` : "Just you for now", true); drawTotal(total);
+  online = here; drawLive(here); drawTotal(total);
   if (screen === "wait" && !chat && (online > 1) !== crowded) waiting();
 };
 socket.on("online", (data) => count(data.here, data.total));

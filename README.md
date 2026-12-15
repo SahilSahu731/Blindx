@@ -53,7 +53,7 @@ socket's size limit and stay in memory, the newest eight per chat. The page redr
 drops their location, and they stay blurred until tapped. Recording needs https (or localhost).
 Nothing checks what a photo shows: add a scanning service before opening this to the public.
 
-The header shows who is here now and how many people have ever searched. The total is one saved number
+The header shows who is here now, and the home page how many people have ever searched. The total is one saved number
 (`psst_totals`): each browser counts once, at most five a day per address.
 
 The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,

@@ -29,7 +29,7 @@ const show = (next) => {
   screen = next;
   for (const id of ["home", "wait", "chat"]) $(id).hidden = id !== next;
   if (next !== "wait") globe.stop();
-  document.body.classList.toggle("talking", next === "chat"); $("crowd").hidden = $("foot").hidden = $("coffee").hidden = next !== "home";
+  document.body.classList.toggle("talking", next === "chat"); $("crowd").hidden = $("foot").hidden = next !== "home"; $("coffee").hidden = next !== "home" && !COFFEE;
 };
 
 /* ---------- the crowd: drawings, not the people who are here ---------- */
@@ -803,10 +803,12 @@ socket.on("disconnect", (reason) => {
 });
 // The dot is only for the live number, not for messages in the same place.
 const sayHere = (text, live = false) => { $("here").textContent = text; $("here").classList.toggle("live", live); };
+// Phones show only the dot and the number; the words are still there for screen readers.
 const drawLive = (here) => {
-  sayHere("", true);
-  if (here < 2) { $("here").textContent = "Just you"; return; }
-  const number = document.createElement("b"); number.textContent = here.toLocaleString(); const now = document.createElement("i"); now.textContent = " now"; $("here").append(number, " live", now);
+  sayHere("", true); $("here").classList.toggle("solo", here < 2);
+  const number = document.createElement("b"); number.textContent = Math.max(1, here).toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 });
+  const words = document.createElement("span"); words.textContent = here < 2 ? "Just you" : " live now";
+  $("here").append(number, words);
 };
 let joined = 0; let shown = 0; let climbing;
 const drawTotal = async (total) => {
@@ -873,7 +875,7 @@ const drawFriends = () => {
   const near = friends.filter((friend) => present.has(friend.key)).length;
   $("friends").hidden = !friends.length;
   $("friends").classList.toggle("on", near > 0);
-  $("friends").textContent = near ? `Friends: ${near} here` : "Friends";
+  $("near").hidden = !near; $("near").textContent = near; $("friends").ariaLabel = near ? `Friends: ${near} here now` : "Friends";
   $("people").replaceChildren(...friends.map((friend) => {
     const li = document.createElement("li"); const who = document.createElement("span");
     const name = document.createElement("b"); const state = document.createElement("small");
@@ -1015,7 +1017,8 @@ for (const id of ["link", "link2"]) {
 
 /* ---------- below the first screen ---------- */
 const glide = (to) => to.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
-$("coffee").onclick = () => glide($("support"));
+// Away from the home page it opens in a new tab, so a chat is never lost.
+$("coffee").onclick = () => { if (screen === "home") glide($("support")); else window.open(COFFEE, "_blank", "noopener,noreferrer"); };
 $("tohow").onclick = (event) => { event.preventDefault(); glide($("about")); };
 $("totop").onclick = () => $("home").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });
 // The people in the crowd can be poked, so the page passes its wheel and taps along.

@@ -10,6 +10,7 @@ import { findSession, SESSION_COOKIE } from "../utils/session.js";
 import { verifyRoomGrant } from "../utils/roomGrant.js";
 import { isTelehealthWindowOpen, TELEHEALTH_POLICY_VERSION } from "../utils/telehealth.js";
 import { openPsst } from "../psst/live.js";
+import { clientAddress } from "../utils/clientAddress.js";
 import { socketCorrelationId, writeSocketAudit } from "../utils/socketAudit.js";
 
 let io;
@@ -45,13 +46,19 @@ const allowedOrigins = () => new Set([
   ...(process.env.ADDITIONAL_CLIENT_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean),
 ].map((origin) => origin.replace(/\/$/, "")));
 
-const requestAddress = (request) => String(request.headers["x-forwarded-for"] || request.socket?.remoteAddress || "unknown").split(",")[0].trim();
+const requestAddress = (request) => clientAddress(request.headers["x-forwarded-for"], request.socket?.remoteAddress) || "unknown";
+
+// Addresses are only remembered for as long as they are counted.
+const CONNECTION_WINDOW = 15 * 60 * 1000;
+setInterval(() => {
+  for (const [key, { startedAt }] of connectionAttempts) if (Date.now() - startedAt > CONNECTION_WINDOW) connectionAttempts.delete(key);
+}, 60_000).unref();
 
 const connectionAllowed = (request) => {
   const key = requestAddress(request);
   const now = Date.now();
   const current = connectionAttempts.get(key);
-  if (!current || now - current.startedAt > 15 * 60 * 1000) {
+  if (!current || now - current.startedAt > CONNECTION_WINDOW) {
     connectionAttempts.set(key, { startedAt: now, count: 1 });
     return true;
   }

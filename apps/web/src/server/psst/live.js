@@ -7,8 +7,9 @@ import { COUNTRIES } from "../../../public/psst/countries.js";
 import { REACTIONS } from "../../../public/psst/reactions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
 import { normalize, saysMinor, scan } from "../pile/safety.js";
+import { clientAddress } from "../utils/clientAddress.js";
 import { MOVES, startGame, TYPES, viewGame } from "./games.js";
-import { collect, forReport, NAMES, SECONDS, trim, typeOf } from "./media.js";
+import { collect, forReport, NAMES, SECONDS, trim, typeOf, weigh } from "./media.js";
 import PsstReport, { REASONS } from "./report.model.js";
 import { addOne, readTotal } from "./total.model.js";
 
@@ -20,6 +21,10 @@ const GRACE = Number(process.env.PSST_GRACE_MS || 25_000);
 const LOG = 30;
 const MAX_MESSAGE = 300;
 const REPORTS_TO_BLOCK = 3;
+const REPORTS_A_DAY = 20; // from one address
+const PEOPLE_PER_ADDRESS = 40; // a whole school or phone network can share one
+const FILES_HELD = Number(process.env.PSST_FILES_MB || 200) * 1_000_000; // in memory, over all chats
+const AFTERWARDS = Number(process.env.PSST_AFTER_MS || 10 * MINUTE); // how long an ended chat can still be reported
 
 const FIRST = "Quiet Sleepy Brave Curious Gentle Lucky Tiny Clever Lost Happy Shy Wild Cosy Bright Odd Kind Mellow Swift Dreamy Salty".split(" ");
 const SECOND = "Otter Fox Owl Panda Heron Moth Badger Whale Robin Gecko Yak Lynx Puffin Hare Koala Wren Bison Newt Crane Seal".split(" ");
@@ -67,6 +72,8 @@ const REFUSED = {
   GONE: "They aren't here any more.",
   OLD: "That message is too old to react to.",
   FILE: "That one couldn't be sent. Try a different one.",
+  LOCKED: "Photos unlock when you both press Keep in touch.",
+  FULL: "Too many files are being sent right now. Try again in a minute.",
   EXPIRED: "That one isn't here any more.",
   USERNAME: "Use the username or the link to your profile. WhatsApp needs the full number with country code.",
   ASKED: "You've asked a few times already. Give it some time.",
@@ -83,14 +90,15 @@ class Refusal extends Error { constructor(code) { super(code); this.code = code;
 let salt = crypto.randomBytes(32);
 let blocked = new Set();
 let reporters = new Map();
+let filed = new Map(); // mark → reports sent today
 let counted = new Map(); // mark → how many new people it brought today
 let total = 0;
 const people = new Map(); // resume token → person
 const presence = new Map(); // friend key → people here who hold it
 const suspects = new Map(); // report id → mark, so a reviewer can block someone they never see
-setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporters = new Map(); counted = new Map(); suspects.clear(); }, DAY).unref();
+setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporters = new Map(); counted = new Map(); filed = new Map(); suspects.clear(); }, DAY).unref();
 
-const addressOf = (socket) => String(socket.handshake.headers["x-forwarded-for"] || "").split(",").at(-1).trim() || socket.handshake.address || "";
+const addressOf = (socket) => clientAddress(socket.handshake.headers["x-forwarded-for"], socket.handshake.address);
 const markOf = (socket) => crypto.createHmac("sha256", salt).update(ipKeyGenerator(addressOf(socket))).digest("base64");
 const frozen = () => process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_WRITES !== "true";
 
@@ -167,7 +175,12 @@ const end = (person, why = "left") => {
   const { chat } = person;
   if (!chat) return;
   const them = other(person);
-  for (const one of chat.people) Object.assign(one, { chat: null, last: chat, upload: null });
+  // Usernames go at once. The messages stay a few minutes more, so either of them can still report the chat.
+  Object.assign(chat, { swap: null, given: null });
+  for (const one of chat.people) {
+    Object.assign(one, { chat: null, last: chat, upload: null });
+    setTimeout(() => { if (one.last === chat) one.last = null; }, AFTERWARDS).unref();
+  }
   person.avoid.set(them, Date.now() + 5 * MINUTE);
   send(them, "over", { why });
 };
@@ -222,6 +235,7 @@ export const blockReported = (reportId) => {
   block(mark);
   return true;
 };
+export const numbers = () => ({ here: here(), total });
 export const isActive = (reportId) => suspects.has(reportId);
 
 const ACTIONS = {
@@ -251,7 +265,12 @@ const ACTIONS = {
   share(person, { seconds, shape, size, ...piece }) {
     const { chat } = person;
     if (!chat) { person.upload = null; throw new Refusal("GONE"); }
-    if (person.upload?.id !== piece.id && tooMany(person, "share", 6, MINUTE)) throw new Refusal("SLOW");
+    // Strangers can't send pictures. Both have to choose each other first.
+    if (piece.kind === "photo" && !chat.friend) throw new Refusal("LOCKED");
+    if (person.upload?.id !== piece.id) {
+      if (tooMany(person, "share", 6, MINUTE)) throw new Refusal("SLOW");
+      if (weigh([...people.values()]) > FILES_HELD) throw new Refusal("FULL");
+    }
     const data = collect(person, piece);
     if (data === null) return undefined;
     const type = data && typeOf(piece.kind, data);
@@ -367,7 +386,9 @@ const ACTIONS = {
   async report(person, { reason }) {
     const chat = person.chat || person.last;
     if (!chat) throw new Refusal("GONE");
-    if (tooMany(person, "report", 5, 60 * MINUTE)) throw new Refusal("SLOW");
+    const sent = filed.get(person.mark) || 0;
+    if (tooMany(person, "report", 5, 60 * MINUTE) || sent >= REPORTS_A_DAY) throw new Refusal("SLOW");
+    filed.set(person.mark, sent + 1);
     const them = chat.people.find((one) => one !== person);
     const messages = chat.log.map(({ by, text, media }) => ({ by: by === person ? "reporter" : "reported", text: media ? NAMES[media.kind] : text }));
     const media = forReport(chat.log, them);
@@ -398,7 +419,12 @@ export function openPsst(io) {
   readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Psst total could not be read"));
   setInterval(count, 3000).unref();
 
-  room.use((socket, next) => next(frozen() ? new Error("CLOSED") : undefined));
+  room.use((socket, next) => {
+    if (frozen()) { next(new Error("CLOSED")); return; }
+    const mark = markOf(socket); const back = people.has(socket.handshake.auth?.token);
+    const full = !back && [...people.values()].filter((person) => person.mark === mark).length >= PEOPLE_PER_ADDRESS;
+    next(full ? new Error("CROWDED") : undefined);
+  });
   room.on("connection", (socket) => {
     const asked = key.safeParse(socket.handshake.auth?.token);
     let person = asked.success ? people.get(asked.data) : undefined;

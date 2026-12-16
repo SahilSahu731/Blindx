@@ -59,7 +59,7 @@
       <label><input type="radio" name="want" value="any"><span>Anyone</span></label></fieldset>
     <div class="line"><span id="froml">From</span><button type="button" id="place2" aria-haspopup="dialog" aria-labelledby="froml place2"></button><select id="to" hidden></select></div>
     <div class="line" id="ours" hidden><label for="from">I'm in</label><select id="from"></select></div>
-    <label class="check" for="adult"><input type="checkbox" id="adult"> I'm 18 or older, and I'll be kind</label>
+    <div class="check"><input type="checkbox" id="adult" aria-labelledby="agree"><label id="agree" for="adult">I'm 18 or older and agree to the <a href="/psst/rules" target="_blank">rules</a>, <a href="/psst/terms" target="_blank">terms</a> and <a href="/psst/privacy" target="_blank">privacy policy</a></label></div>
     <p class="err" id="err" role="alert"></p>
     <button class="go big" type="submit" id="go">Find my date</button>
     <p id="known"></p>
@@ -76,10 +76,10 @@
     <section aria-labelledby="faqh"><h2 id="faqh">Good questions</h2>
       <div class="faq">
         <details><summary>Is it really anonymous?</summary><p>The other person sees a made-up name and your country. There is no account, and we never ask for your name or email. They only learn what you choose to tell or send them.</p></details>
-        <details><summary>Are my chats saved?</summary><p>No. They are gone when the chat is gone. Only if one of you reports the chat, its last messages, the last drawing and the last photos and voice messages from the reported person go to a reviewer, for up to 30 days.</p></details>
+        <details><summary>Are my chats saved?</summary><p>No. They are gone within ten minutes after the chat ends. Only if one of you reports the chat, its last messages, the last drawing and the last photos and voice messages from the reported person go to a reviewer, for up to 30 days.</p></details>
         <details><summary>Does it cost anything?</summary><p>No, Psst is free. Coffees and sponsors help pay for the servers.</p></details>
         <details><summary>Can I talk to the same person again?</summary><p>Yes, if you both press Keep in touch. They show up in your friends, and you can knock when you are both here. If only you press it, they are never told.</p></details>
-        <details><summary>What if someone is rude?</summary><p>Press Leave and you are out at once. Press the red flag to report them. Three reports from different people block someone for the day.</p></details>
+        <details><summary>What if someone is rude?</summary><p>Press Leave and you are out at once. Press the red flag to report them. Three reports from different people block someone for the day. Strangers can't send you photos until you both press Keep in touch.</p></details>
         <details><summary>Who can use it?</summary><p>Adults only. You have to be 18 or older. Never send money to someone you met here, and take your time before sharing who you are.</p></details>
         <details><summary>Do I need an app?</summary><p>No, it works in the browser on your phone or computer. You can also add it to your home screen like an app.</p></details>
       </div></section>
@@ -97,7 +97,7 @@
   <h2 id="waith" tabindex="-1"></h2>
   <p id="waitp" role="status"></p>
   <div id="world" aria-hidden="true"><canvas id="globe"></canvas></div>
-  <div id="met" aria-hidden="true" hidden><div class="one"><i id="metyou"></i><b id="metyoun"></b></div><div class="one"><i id="metthem"></i><b id="metthemn"></b></div><span id="spark"></span></div>
+  <div id="met" class="pair" aria-hidden="true" hidden><div class="one"><i id="metyou"></i><b id="metyoun"></b></div><div class="one"><i id="metthem"></i><b id="metthemn"></b></div><span class="spark" id="spark"></span></div>
   <div id="waitb">
     <p id="clock" aria-hidden="true"><i></i><span>Searching</span><b id="time"></b></p>
     <p id="tip"></p>
@@ -120,7 +120,7 @@
     <button type="button" id="fresh" aria-label="Show new starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></svg></button>
     <div id="strip"><div id="ideas"></div><button type="button" id="prev" aria-label="Earlier starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><button type="button" id="more" aria-label="More starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
   </div>
-  <form id="say"><div id="emojis" role="group" aria-label="Emoji" hidden></div><div id="box"><button type="button" id="smile" aria-label="Emoji" aria-expanded="false" aria-controls="emojis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M8 14.500q4 4 8 0M9 9.500v.01M15 9.500v.01"/></svg></button><label class="sr" for="text">Your message</label><input id="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="say something"><input type="file" id="file" accept="image/*" hidden><button type="button" id="photo" aria-label="Send a photo" data-tip="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3.500"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 17.500l5-4.500 3.500 3 3.500-3.500 4.500 4"/></svg></button><button type="button" id="mic" aria-label="Record a voice message" data-tip="Voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button></div><button class="go" type="submit" aria-label="Send"><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.600 4.200a1.200 1.200 0 0 1 1.650-1.400l16 7.900a1.450 1.450 0 0 1 0 2.600l-16 7.900a1.200 1.200 0 0 1-1.650-1.400L5.600 13.500l8.400-1.500-8.400-1.500Z"/></svg></button>
+  <form id="say"><div id="emojis" role="group" aria-label="Emoji" hidden></div><div id="box"><button type="button" id="smile" aria-label="Emoji" aria-expanded="false" aria-controls="emojis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M8 14.500q4 4 8 0M9 9.500v.01M15 9.500v.01"/></svg></button><label class="sr" for="text">Your message</label><input id="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="say something"><input type="file" id="file" accept="image/*" hidden><button type="button" id="photo" aria-label="Send a photo" data-tip="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3.500"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 17.500l5-4.500 3.500 3 3.500-3.500 4.500 4"/></svg><i class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></svg></i></button><button type="button" id="mic" aria-label="Record a voice message" data-tip="Voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button></div><button class="go" type="submit" aria-label="Send"><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.600 4.200a1.200 1.200 0 0 1 1.650-1.400l16 7.900a1.450 1.450 0 0 1 0 2.600l-16 7.900a1.200 1.200 0 0 1-1.650-1.400L5.600 13.500l8.400-1.500-8.400-1.500Z"/></svg></button>
     <div id="rec" hidden><button type="button" id="recx" aria-label="Throw it away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button><i aria-hidden="true"></i><span id="rect" role="timer">0:00</span><span id="recw" aria-hidden="true"></span></div><button type="button" class="go" id="recgo" aria-label="Send voice message" hidden><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.600 4.200a1.200 1.200 0 0 1 1.650-1.400l16 7.900a1.450 1.450 0 0 1 0 2.600l-16 7.900a1.200 1.200 0 0 1-1.650-1.400L5.600 13.500l8.400-1.500-8.400-1.500Z"/></svg></button></form>
   <section id="after" aria-labelledby="endh" hidden>
     <div id="endface" aria-hidden="true"></div><h2 id="endh" tabindex="-1"></h2><p id="endp"></p>
@@ -129,12 +129,14 @@
   </section>
 </main>
 
+<div id="reveal" hidden><h2 id="revealh"></h2><p id="revealp"></p><div class="pair" aria-hidden="true"><div class="one"><i id="revyou"></i><b>You</b></div><div class="one"><i id="revthem"></i><b id="revthemn"></b></div><span class="spark" id="revspark"></span></div></div>
+
 <div id="crowd" aria-hidden="true"></div>
-<footer id="foot">Nobody knows who you are. A chat is only saved, for review, if someone reports it. <a href="#about" id="tohow">How it works</a></footer>
+<footer id="foot"><span>A chat is only saved if someone reports it.</span> <nav aria-label="Small print"><a href="#about" id="tohow">How it works</a><a href="/psst/rules">Rules</a><a href="/psst/privacy">Privacy</a><a href="/psst/terms">Terms</a></nav></footer>
 
 <dialog id="where" aria-labelledby="whereh"><div id="wheretop"><h2 id="whereh">Where from?</h2><button type="button" data-close>Close</button></div><input id="seekc" type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off" enterkeyhint="done"><ul id="places"></ul><p id="nowhere" role="status"></p></dialog>
 <dialog id="list" aria-labelledby="listh"><h2 id="listh">Friends</h2><p>They're saved only in this browser. You can talk when you're both here.</p><ul id="people"></ul><button type="button" data-close>Close</button></dialog>
-<dialog id="big" aria-labelledby="bigh"><h2 id="bigh">Send this photo?</h2><img id="bigi" alt=""><p id="bigp">They'll see it. Leave out your face, name or street if you want to stay a stranger.</p><div class="row"><button type="button" class="go" id="bigo">Send photo</button><button type="button" data-close>Cancel</button></div></dialog>
+<dialog id="big" aria-labelledby="bigh"><h2 id="bigh">Send this photo?</h2><img id="bigi" alt=""><p id="bigp">They can keep a copy. Leave out your face, name or street if you want to stay a stranger.</p><div class="row"><button type="button" class="go" id="bigo">Send photo</button><button type="button" data-close>Cancel</button></div></dialog>
 <dialog id="why" aria-labelledby="whyh"><h2 id="whyh">What's wrong?</h2><p>This ends the chat and sends its last 30 messages, your last drawing together and the last photos and voice messages they sent to our reviewers. They aren't told who you are.</p><div class="pick" id="reasons"></div><button type="button" data-close>Cancel</button></dialog>
 <dialog id="help" aria-labelledby="helph"><h2 id="helph">You deserve more than a stranger right now.</h2>
   <p>It sounds like you might be carrying something really heavy. We didn't send that message. Please talk to a person who is trained for this, even if you aren't sure it's serious enough.</p>

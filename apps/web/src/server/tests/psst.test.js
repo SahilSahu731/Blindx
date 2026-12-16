@@ -234,8 +234,21 @@ const share = async (one, data, about) => {
 };
 const PHOTO = { kind: "photo", size: [640, 480] };
 
+const keepBoth = async (a, b) => { await a.ask("keep"); await b.ask("keep"); await a.on("friends"); await b.on("friends"); };
+
+live("strangers can't send photos until they both keep in touch", async () => {
+  const [a, b] = await pair();
+  assert.equal((await share(a, JPEG, PHOTO)).code, "LOCKED");
+  await a.ask("keep");
+  assert.equal((await share(a, JPEG, PHOTO)).code, "LOCKED", "one side is not enough, and it doesn't tell on the other");
+  assert.ok((await share(a, VOICE, { kind: "voice", seconds: 2 })).ok);
+  await b.ask("keep"); await b.on("friends");
+  assert.ok((await share(a, JPEG, PHOTO)).ok);
+});
+
 live("photos and voice arrive whole, only for the two of them, and go with a report", async () => {
   const [a, b] = await pair();
+  await keepBoth(a, b);
   const sent = await share(a, JPEG, PHOTO);
   assert.ok(sent.ok);
   const said = await b.on("said");
@@ -263,6 +276,7 @@ live("photos and voice arrive whole, only for the two of them, and go with a rep
 
 live("files that are not what they say, or too big, or too many, are refused", async () => {
   const [a, b] = await pair();
+  await keepBoth(a, b);
   assert.equal((await share(a, Buffer.from("<svg onload=alert(1)>"), PHOTO)).code, "FILE");
   assert.equal((await share(a, JPEG, { kind: "voice", seconds: 3 })).code, "FILE");
   assert.equal((await share(a, VOICE, { kind: "voice" })).code, "FILE", "no length");
@@ -279,7 +293,9 @@ test("every file the page and its app info point to exists", async () => {
   const page = await read("src/app/psst/page.html");
   const paths = new Set([...`${page}${await read("public/psst/manifest.webmanifest")}`.matchAll(/"(?:\{\{site\}\})?(\/(?:psst|you-too)\/[\w./-]+)"/g)].map(([, path]) => path));
   assert.ok(paths.size > 8);
-  for (const path of paths) await access(new URL(`../../../public${path}`, import.meta.url));
+  for (const path of paths) await access(new URL(/\.\w+$/.test(path) ? `../../../public${path}` : `../../app/psst/legal/${path.split("/").at(-1)}.html`, import.meta.url));
+  // Every link between the small print pages leads somewhere too.
+  for (const name of ["rules", "privacy", "terms"]) for (const [, to] of (await read(`src/app/psst/legal/${name}.html`)).matchAll(/href="\/psst\/(\w+)"/g)) await access(new URL(`../../app/psst/legal/${to}.html`, import.meta.url));
 });
 
 live("the total counts each new person once, and is only a number", async () => {
@@ -295,6 +311,85 @@ live("the total counts each new person once, and is only a number", async () => 
   assert.equal((await visitor("10.77.0.4")).hello.total, before + 6);
   const saved = await mongoose.connection.collection("psst_totals").find().toArray();
   assert.deepEqual(saved, [{ _id: "people", count: before + 6 }]);
+});
+
+live("one address can't fill the place, and someone who was here can always come back", async () => {
+  const from = "10.88.0.1"; const all = [];
+  for (let i = 0; i < 40; i += 1) all.push(await visitor(from));
+  const refused = connect(`${url}/psst`, { transports: ["websocket"], forceNew: true, reconnection: false, extraHeaders: { "x-forwarded-for": from } }); open.push(refused);
+  assert.equal((await new Promise((resolve) => { refused.once("connect_error", resolve); })).message, "CROWDED");
+  assert.ok((await visitor(from, { token: all[0].hello.token })).hello);
+  assert.ok((await visitor("10.88.0.2")).hello);
+});
+
+test("only the part of the address a proxy wrote is believed", async () => {
+  const { clientAddress } = await import("../utils/clientAddress.js");
+  assert.equal(clientAddress("6.6.6.6, 1.2.3.4", "10.0.0.1"), "1.2.3.4");
+  assert.equal(clientAddress("", "10.0.0.1"), "10.0.0.1");
+  process.env.TRUST_PROXY_HOPS = "2"; assert.equal(clientAddress("6.6.6.6, 1.2.3.4, 5.5.5.5", "10.0.0.1"), "1.2.3.4");
+  process.env.TRUST_PROXY_HOPS = "0"; assert.equal(clientAddress("6.6.6.6", "10.0.0.1"), "10.0.0.1");
+  delete process.env.TRUST_PROXY_HOPS;
+});
+
+// The lock on the admin page, with its things kept in memory.
+const pocket = () => {
+  const all = new Map();
+  return { all, get: async (id) => all.get(id) ?? null, put: async (id, data) => { all.set(id, { _id: id, ...data }); }, drop: async (id) => { all.delete(id); }, clear: async () => { all.clear(); },
+    add: async (id, by, expiresAt) => { const one = all.get(id) ?? { _id: id, count: 0, expiresAt }; one.count += by; all.set(id, one); return one.count; } };
+};
+const KEY = "483920";
+
+test("the admin key is kept only as a hash, and easy ones are refused", async () => {
+  const { setKey, weak } = await import("../psst/door.js");
+  for (const bad of ["12345", "1234567", "abcdef", "123456", "654321", "000000", "111222", "121212", "123123"]) assert.ok(weak(bad), bad);
+  assert.equal(weak(KEY), null);
+  const store = pocket(); await setKey(store, KEY);
+  assert.ok(!JSON.stringify([...store.all.values()]).includes(KEY));
+  assert.equal(Buffer.from(store.all.get("key").hash, "base64").length, 32);
+});
+
+test("the admin door opens for the key, gives few tries, and never locks out the owner's own browser", async () => {
+  const { isOpen, setKey, tryKey } = await import("../psst/door.js");
+  const store = pocket(); const from = (address, key, device) => tryKey(store, { key, address, device });
+  assert.equal((await from("1.1.1.1", KEY)).state, "unset");
+  await setKey(store, KEY);
+  const mine = await from("9.9.9.9", KEY);
+  assert.equal(mine.state, "open"); assert.ok(await isOpen(store, mine.session));
+  assert.ok(!(await isOpen(store, "made-up"))); assert.ok(!(await isOpen(store, undefined))); assert.ok(!(await isOpen(store, mine.device)), "a remembered browser still needs the key");
+  // All at once, so counting afterwards would not be enough.
+  const states = await Promise.all(Array.from({ length: 9 }, () => from("1.1.1.1", "111111"))).then((all) => all.map(({ state }) => state));
+  assert.equal(states.filter((state) => state === "wrong").length, 5);
+  assert.equal((await from("1.1.1.1", KEY)).state, "wait", "even the right key has to wait");
+  // Many addresses together run out too.
+  let wrong = 5;
+  for (let i = 0; i < 40; i += 1) if ((await from(`2.2.${i}.1`, "111111")).state === "wrong") wrong += 1;
+  assert.equal(wrong, 30);
+  assert.equal((await from("3.3.3.3", KEY)).state, "wait");
+  assert.equal((await from("3.3.3.3", KEY, mine.device)).state, "open", "the owner's browser still gets in");
+  await setKey(store, "719305");
+  assert.ok(!(await isOpen(store, mine.session)), "a new key signs everyone out");
+});
+
+test("nothing behind the admin door answers without signing in", async () => {
+  const { default: express } = await import("express");
+  const { setKey } = await import("../psst/door.js"); const { makeDoor } = await import("../psst/door.routes.js");
+  const store = pocket(); await setKey(store, KEY); const door = makeDoor(store);
+  const app = express(); app.use(express.json()); app.use("/api/psst/door", door.routes); app.get("/api/psst/review", door.guard, (_, res) => { res.json({ secret: true }); });
+  const server = createServer(app); await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  const base = `http://127.0.0.1:${server.address().port}/api/psst`;
+  const post = (path, body, cookie = "") => fetch(`${base}/${path}`, { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await fetch(`${base}/review`)).status, 401);
+    assert.equal((await post("door", { key: "111111" })).status, 401);
+    assert.equal((await post("door", { key: { $ne: 1 } })).status, 400);
+    const opened = await post("door", { key: KEY }); assert.equal(opened.status, 200);
+    const cookies = opened.headers.getSetCookie();
+    for (const each of cookies) { assert.match(each, /HttpOnly/); assert.match(each, /SameSite=Strict/); assert.match(each, /Path=\/api\/psst/); }
+    const cookie = cookies.map((each) => each.split(";")[0]).join("; ");
+    assert.deepEqual(await (await fetch(`${base}/review`, { headers: { cookie } })).json(), { secret: true });
+    await post("door/close", {}, cookie);
+    assert.equal((await fetch(`${base}/review`, { headers: { cookie } })).status, 401);
+  } finally { server.close(); }
 });
 
 test("a chat only holds on to the newest files", () => {

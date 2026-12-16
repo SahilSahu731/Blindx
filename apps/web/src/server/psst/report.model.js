@@ -12,6 +12,7 @@ const PsstReportSchema = new mongoose.Schema({
   drawing: { type: [{ _id: false, by: { type: String, enum: ["reporter", "reported"] }, points: [Number] }], default: [] },
   media: { type: [{ _id: false, kind: { type: String, enum: ["photo", "voice"] }, type: { type: String }, data: Buffer }], default: [] },
   day: { type: String, required: true },
+  held: { type: Boolean }, // kept longer, because the police or a child-safety body may need it
   expiresAt: { type: Date, required: true },
 }, { versionKey: false, timestamps: false, collection: "psst_reports" });
 

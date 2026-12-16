@@ -28,6 +28,14 @@ export const trim = (log) => {
   for (const line of log.filter(({ media }) => media?.data).slice(0, -KEPT)) line.media = { ...line.media, data: null };
 };
 
+/** Everything being held right now, in bytes, counting each chat once. */
+export const weigh = (people) => {
+  const chats = new Set(people.flatMap(({ chat, last }) => [chat, last]).filter(Boolean));
+  let bytes = people.reduce((sum, { upload }) => sum + (upload?.size ?? 0), 0);
+  for (const { log } of chats) for (const { media } of log) bytes += media?.data?.length ?? 0;
+  return bytes;
+};
+
 export const NAMES = { photo: "[photo]", voice: "[voice message]" };
 const REPORTED = 3;
 /** The last few the reported person sent, for a reviewer. */

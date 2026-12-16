@@ -38,3 +38,9 @@ test("production freeze permits reads and existing-account sign-in", () => {
 test("explicit approval flag enables writes", () => {
   assert.equal(invoke({ method: "POST", path: "/appointments", allowWrites: true }).nextCalled, true);
 });
+
+test("production freeze lets the Psst admin page sign in and out, and nothing more", () => {
+  assert.equal(invoke({ method: "POST", path: "/psst/door" }).nextCalled, true);
+  assert.equal(invoke({ method: "POST", path: "/psst/door/close" }).nextCalled, true);
+  assert.equal(invoke({ method: "POST", path: "/psst/review/1" }).nextCalled, false);
+});

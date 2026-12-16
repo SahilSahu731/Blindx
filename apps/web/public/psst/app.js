@@ -305,7 +305,35 @@ const meet = (now, known) => {
   $("wait").addEventListener("pointerdown", skip);
   return scene().finally(() => $("wait").removeEventListener("pointerdown", skip));
 };
+// You both pressed Keep in touch: the blindfolds come off. A tap, Escape or the end of the chat closes it.
+let shut = () => {};
+const unmask = async () => {
+  const now = chat; const box = $("reveal"); let open = true; let skip;
+  const skipped = new Promise((done) => { skip = done; });
+  const rest = (ms) => Promise.race([skipped, new Promise((done) => { setTimeout(done, document.hidden ? 0 : ms); })]);
+  shut = () => { open = false; skip(); };
+  const escape = (event) => { if (event.key === "Escape") shut(); };
+  $("revyou").innerHTML = person(seedOf(chat.you)); $("revthem").innerHTML = person(seedOf(chat.them)); $("revthemn").textContent = chat.them;
+  $("revealh").textContent = "You both said yes"; $("revealp").textContent = "Blindfolds off in three, two, one…"; $("revspark").textContent = now.mode === "date" ? "💞" : "🤝";
+  box.className = ""; box.hidden = false;
+  box.addEventListener("pointerdown", shut); addEventListener("keydown", escape);
+  await rest(calm.matches ? 600 : 1250);
+  if (open) { box.classList.add("tug"); await rest(calm.matches ? 0 : 950); }
+  if (open) {
+    box.classList.remove("tug"); box.classList.add("off", ...(calm.matches ? ["seen"] : []));
+    $("revealh").textContent = "There you are!"; $("revealp").textContent = `${now.them} is in your friends now, and you can send each other photos.`;
+    if (!calm.matches) $("revealh").animate([{ scale: 0.6, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.6 }, { scale: 1 }], { duration: 420, easing: "ease-out" });
+    const spot = $("revspark").getBoundingClientRect();
+    burst(spot.left + spot.width / 2, spot.top + spot.height / 2, now.mode === "date" ? ["💖", "✨", "💞", "💛", "🌸", "💕"] : ["🎉", "✨", "💚", "🌟", "💛", "🎈"], 34, Math.min(380, innerWidth * 0.55));
+    await rest(3400);
+  }
+  box.removeEventListener("pointerdown", shut); removeEventListener("keydown", escape);
+  if (!calm.matches && !document.hidden) await Promise.race([box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).finished, new Promise((done) => { setTimeout(done, 350); })]);
+  box.hidden = true; $("revyou").replaceChildren(); $("revthem").replaceChildren();
+  if (chat === now) $("face").classList.add("seen");
+};
 const openChat = async (data, fresh) => {
+  shut();
   const searching = screen === "wait";
   const known = data.friend && friends.find((friend) => friend.key === data.friend);
   chat = { ...data, them: known?.name ?? data.them, you: known?.you ?? data.you, over: false, away: !data.here, since: Date.now() - (data.age || 0) };
@@ -399,6 +427,7 @@ $("ideas").onscroll = drawArrows; addEventListener("resize", drawArrows);
 const HEART = '<svg class="full" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 15 3.500 9a4.600 4.600 0 0 1 8.500-2.500A4.600 4.600 0 0 1 20.500 9c0 6-8.500 11-8.500 11Z"/></svg>';
 const HANDS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l2 2a1 1 0 1 0 3-3"/><path d="M14 14l2.500 2.500a1 1 0 1 0 3-3l-3.880-3.880a3 3 0 0 0-4.240 0l-.880.880a1 1 0 1 1-3-3l2.810-2.810a5.790 5.790 0 0 1 7.060-.870l.470.280a2 2 0 0 0 1.420.250L21 4"/><path d="M21 3l1 11h-2M3 3L2 14l6.500 6.500a1 1 0 1 0 3-3M3 4h8"/></svg>';
 const drawKeep = () => {
+  $("photo").classList.toggle("locked", !chat.friend); $("photo").ariaLabel = chat.friend ? "Send a photo" : "Photos are locked until you both press Keep in touch"; $("photo").dataset.tip = chat.friend ? "Photo" : "Photos unlock when you both keep in touch";
   $("keep").hidden = Boolean(chat.friend) || chat.over;
   $("keep").disabled = chat.kept;
   $("keep").innerHTML = chat.mode === "date" ? HEART : HANDS;
@@ -417,7 +446,7 @@ const sure = (id, act) => {
 const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
-  chat.over = true; chat.away = false; status(); stopRecording(); if (choosing) $("big").close();
+  shut(); chat.over = true; chat.away = false; status(); stopRecording(); if (choosing) $("big").close();
   drop(); showMenu(false); showGames(false); showFavs(false); hideStage();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
@@ -794,7 +823,7 @@ socket.on("hello", (data) => {
 socket.on("connect_error", (error) => {
   reveal();
   sayHere("");
-  if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "Psst is closed for now. Come back soon." : "We can't reach Psst right now. Still trying."; }
+  if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "Psst is closed for now. Come back soon." : error.message === "CROWDED" ? "Too many people are using Psst from your network. Try again later." : "We can't reach Psst right now. Still trying."; }
 });
 socket.on("connect", () => { if (screen === "home") $("err").textContent = ""; });
 socket.on("disconnect", (reason) => {
@@ -899,9 +928,11 @@ socket.on("friends", (data) => {
   friends = [{ key: data.key, name: data.name, you: data.you }, ...friends].slice(0, 100);
   save(localStorage, "psst.friends", friends);
   save(sessionStorage, "psst.names", { ...load(sessionStorage, "psst.names", {}), [data.key]: { name: data.name, you: data.you } });
-  if (chat) { chat.friend = data.key; drawKeep(); $("face").classList.add("seen"); }
-  note(`You both chose to keep in touch. ${data.name} is in your friends now.`, 8000);
   drawFriends();
+  if (!chat || chat.over) return;
+  chat.friend = data.key; drawKeep(); ping("(!) They want to keep in touch too");
+  note(`You both chose to keep in touch. ${data.name} is in your friends now, and you can send photos.`, 12_000);
+  void unmask();
 });
 socket.on("friend", (data) => { if (data.here) present.add(data.key); else present.delete(data.key); drawFriends(); });
 const hideKnock = () => { $("knock").hidden = true; knocking = null; };
@@ -918,7 +949,9 @@ $("no").onclick = () => { ask("answer", { key: knocking, yes: false }); hideKnoc
 $("friends").onclick = () => { drawFriends(); $("list").showModal(); };
 
 /* ---------- buttons ---------- */
-$("adult").checked = load(localStorage, "psst.adult", false) === true;
+// The version of the rules people agreed to. Change it when they should read and agree again.
+const AGREED = "2026-12-16";
+$("adult").checked = load(localStorage, "psst.agreed", "") === AGREED;
 const picked = (name) => document.querySelector(`input[name=${name}]:checked`)?.value ?? "";
 const past = load(localStorage, "psst.seek", {});
 const options = Object.entries(COUNTRIES).map(([code, [name]]) => new Option(name, code));
@@ -980,9 +1013,9 @@ $("start").onsubmit = (event) => {
   event.preventDefault();
   seek = { mode: picked("mode"), me: picked("me"), want: picked("want"), from: $("from").value, to: $("to").value };
   $("err").textContent = !seek.me ? "Tell us who you are first." : !seek.want ? "Choose who you want to meet." : !seek.from ? "Choose the country you're in."
-    : !$("adult").checked ? "Psst is only for people 18 and over. Tick the box if that's you." : "";
+    : !$("adult").checked ? "Tick the box if you're 18 or older and agree to the rules." : "";
   if ($("err").textContent) return;
-  save(localStorage, "psst.adult", true); save(localStorage, "psst.seek", seek);
+  save(localStorage, "psst.agreed", AGREED); save(localStorage, "psst.seek", seek);
   look();
 };
 $("widen").onclick = () => { seek = { ...seek, to: "any" }; look(); };
@@ -1096,9 +1129,15 @@ const choosePhoto = async (file) => {
   const now = chat; if (!file || !chat || chat.over) return;
   try { const made = await shrink(file); if (chat === now && !chat.over) showPhoto(URL.createObjectURL(made.blob), made); } catch { note("We couldn't open that picture. Try a different one.", 5000); }
 };
-$("photo").onclick = () => { showEmojis(false); $("file").click(); };
+const locked = () => {
+  if (!chat || chat.friend) return false;
+  note("Photos unlock when you both press Keep in touch.", 5000);
+  if (!calm.matches) for (const id of ["keep", "photo"]) $(id).animate([{ rotate: "0deg" }, { rotate: "-7deg" }, { rotate: "7deg" }, { rotate: "-4deg" }, { rotate: "0deg" }], { duration: 420 });
+  return true;
+};
+$("photo").onclick = () => { if (locked()) return; showEmojis(false); $("file").click(); };
 $("file").onchange = () => { const [file] = $("file").files; $("file").value = ""; void choosePhoto(file); };
-$("text").onpaste = (event) => { const file = [...event.clipboardData.files].find((each) => each.type.startsWith("image/")); if (file) { event.preventDefault(); void choosePhoto(file); } };
+$("text").onpaste = (event) => { const file = [...event.clipboardData.files].find((each) => each.type.startsWith("image/")); if (file) { event.preventDefault(); if (!locked()) void choosePhoto(file); } };
 $("bigo").onclick = () => { const made = choosing; $("big").close(); if (made && chat && !chat.over) void share(made, { kind: "photo", size: made.size }); };
 
 let recording = null; let starting = false;

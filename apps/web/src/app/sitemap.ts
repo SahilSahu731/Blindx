@@ -6,6 +6,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "",
     "/psst",
+    "/psst/rules",
+    "/psst/privacy",
+    "/psst/terms",
     "/about",
     "/blog",
     "/contact",

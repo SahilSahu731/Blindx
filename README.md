@@ -51,7 +51,8 @@ Coffee link and the sponsors are in `public/psst/support.js`.
 Photos and voice messages (`src/server/psst/media.js`, `public/psst/media.js`) travel in pieces under the
 socket's size limit and stay in memory, the newest eight per chat. The page redraws photos smaller, which
 drops their location, and they stay blurred until tapped. Recording needs https (or localhost).
-Nothing checks what a photo shows: add a scanning service before opening this to the public.
+Photos are locked until both people press Keep in touch, and the server refuses them before that. Nothing checks what a photo
+shows, and voice messages are open from the start.
 
 The header shows who is here now, and the home page how many people have ever searched. The total is one saved number
 (`psst_totals`): each browser counts once, at most five a day per address.
@@ -59,10 +60,30 @@ The header shows who is here now, and the home page how many people have ever se
 The server is `src/server/psst`, on its own anonymous socket.io namespace. People, queues,
 chats and blocks live in memory, so run **one process only**, and a restart ends every chat.
 Messages are never logged or saved, except that a report stores the last 30, the last shared drawing, and the last three photos or voice messages from the reported person for reviewers at
-`/admin-dashboard/psst` for 30 days. Blocks use a hash of the address with a key that changes
+`/psst/admin` for 30 days, or a year if they press "Keep for the police". Blocks use a hash of the address with a key that changes
 daily. Links and contact details are refused in messages until both people keep each other. "Get social"
 asks for a username; the other person picks what to give or rejects, and usernames are never saved or reported. The 18+ check
 is only what people say about themselves.
+
+`/psst/admin` opens with one six digit key and has nothing to do with Curevo accounts. Set or change it with the command below,
+which asks for the key in the terminal and saves only a scrypt hash in the database `MONGO_URI` points to. Changing it signs
+everyone out. Wrong tries are counted in the database: 5 in 15 minutes and 15 a day per address, 30 a day from everyone together.
+A browser that has signed in before has its own count, so strangers can't lock the owner out of it (`src/server/psst/door.js`).
+
+```bash
+npm run psst:key --workspace @curevo/web
+```
+
+The rules, privacy policy and terms are in `src/app/psst/legal`, served at `/psst/rules`, `/psst/privacy` and `/psst/terms`. They describe
+what the code does, so change them together, and have a lawyer read them.
+
+Before putting it online:
+
+- Set `NEXT_PUBLIC_PSST_CONTACT` to a public email address for the legal pages.
+- Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server (1 if unset). Wrong, and everyone looks like one address:
+  the limits and blocks would then hit everybody.
+- While `ALLOW_PRODUCTION_WRITES` is not `true`, the admin page can sign in and show reports, but not block, keep or delete.
+- Optional: `PSST_FILES_MB` (200) is how much memory photos and voice messages may use.
 
 ## You too? (anonymous thought pile)
 

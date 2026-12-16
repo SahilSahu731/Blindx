@@ -25,8 +25,11 @@ import { validateCsrf } from "./middlewares/csrf.middleware.js";
 import { enforceProductionFreeze } from "./middlewares/productionFreeze.middleware.js";
 import pileReviewRoutes from "./pile/review.routes.js";
 import pileRoutes from "./pile/routes.js";
+import { store as doorStore } from "./psst/door.model.js";
+import { makeDoor } from "./psst/door.routes.js";
 import psstReviewRoutes from "./psst/review.routes.js";
 import { correlationId, noStore, rejectOperatorInjection } from "./middlewares/requestSecurity.middleware.js";
+import { proxyHops } from "./utils/clientAddress.js";
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -45,7 +48,7 @@ export function createApplication({ nextHandler } = {}) {
   validateProductionEnvironment();
 
   const app = express();
-  app.set("trust proxy", 1);
+  app.set("trust proxy", proxyHops());
   app.disable("x-powered-by");
 
   // Next-owned API paths are an explicit GET-only allowlist. Any future mutation
@@ -105,7 +108,10 @@ export function createApplication({ nextHandler } = {}) {
   app.use("/api/support", supportRoutes);
 
   app.use("/api/pile/review", pileReviewRoutes);
-  app.use("/api/psst/review", psstReviewRoutes);
+  // Psst's admin page has its own lock, a six digit key. Curevo accounts don't open it.
+  const door = makeDoor(doorStore);
+  app.use("/api/psst/door", door.routes);
+  app.use("/api/psst/review", door.guard, psstReviewRoutes);
   // Anonymous and unrelated to Curevo accounts: these routes never read the session.
   app.use("/api/pile", pileRoutes);
 

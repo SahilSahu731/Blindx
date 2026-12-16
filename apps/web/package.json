@@ -30,6 +30,7 @@
     "doctors:verification-expiry": "node src/server/scripts/expireDoctorVerifications.js",
     "verify:m4-concurrency": "node src/server/scripts/verifyM4Concurrency.js",
     "pile:model": "node scripts/fetch-pile-model.mjs",
+    "psst:key": "node src/server/scripts/setPsstKey.js",
     "smoke:auth": "node scripts/smoke-auth.mjs"
   },
   "dependencies": {

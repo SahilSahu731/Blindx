@@ -4,6 +4,8 @@ const REVIEW_ONLY_AUTH_PATHS = new Set([
   "/auth/login",
   "/auth/logout",
   "/auth/mfa/verify",
+  "/psst/door", // signing in and out of Psst's admin page
+  "/psst/door/close",
 ]);
 
 export const enforceProductionFreeze = (req, res, next) => {

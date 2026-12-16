@@ -245,7 +245,7 @@ export const COUNTRIES = {
   ZW: ["Zimbabwe", -17.8, 31.1],
 };
 
-const ZONES = {
+export const ZONES = {
   AF: "Asia/Kabul",
   AX: "Europe/Mariehamn",
   AL: "Europe/Tirane",

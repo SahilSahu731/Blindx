@@ -160,7 +160,9 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #crowd svg>*{pointer-events:auto}
 .fold{transition:translate .28s cubic-bezier(.3,1.5,.5,1)}
 #crowd>div:hover .fold,.peek .fold,.seen .fold{translate:0 -31px}
-.eyes{transform-box:fill-box;transform-origin:center;animation:blink 3.4s infinite}
+/* Only eyes you can see blink. A whole crowd blinking behind blindfolds kept phones busy for nothing. */
+.eyes{transform-box:fill-box;transform-origin:center}
+:is(#crowd>div:hover,.peek,.seen,#reveal.off) .eyes{animation:blink 3.4s infinite}
 @keyframes rise{from{translate:0 120%}}
 @keyframes bob{from{transform:translateY(-3px) rotate(-1.6deg)}to{transform:translateY(5px) rotate(1.6deg)}}
 @keyframes blink{0%,94%,100%{scale:1 1}97%{scale:1 .1}}

@@ -76,5 +76,5 @@ and its messages have their own tab.
 - Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server (1 if unset). Wrong, and everyone looks like one address:
   the limits and blocks would then hit everybody.
 - `PSST_CLOSED=true` closes the chats in a hurry. The pages, the contact form and the admin page stay open.
-- Optional: `PSST_FILES_MB` (200) is how much memory photos and voice messages may use.
+- Optional: `PSST_FILES_MB` (120) is how much memory photos and voice messages may use.
 

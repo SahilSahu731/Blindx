@@ -419,6 +419,16 @@ test("people only meet when both fit, and the fairest match comes first", async 
   assert.deepEqual(ideas(me, [seeker({ me: "nonbinary", to: "BR" })], now), { want: false, to: false, mode: false }, "they have to want you too");
 });
 
+test("a crowd that can't match is searched in a moment", async () => {
+  const { choose } = await import("../psst/matching.js");
+  const make = (me, want, i) => ({ seek: { mode: "date", me, want, from: "IN", to: "any" }, waiting: true, socket: {}, since: i, mark: i, avoid: new WeakMap(), met: new WeakMap() });
+  const queue = new Set(Array.from({ length: 10_000 }, (_, i) => make("man", "woman", i))); const [first] = queue;
+  const began = performance.now();
+  for (let i = 0; i < 20; i += 1) assert.equal(choose(make("man", "woman", -1), queue, 20_000), undefined);
+  assert.equal(choose(make("woman", "man", -1), queue, 20_000), first, "whoever waited longest");
+  assert.ok(performance.now() - began < 1000);
+});
+
 test("the real server has every address the pages call, and only takes forms from its own pages", async (t) => {
   const { store: saved } = await import("../psst/door.model.js"); t.mock.method(saved, "get", async () => null);
   process.env.SESSION_SECRET ??= "x".repeat(40); const { createApplication } = await import("../index.js");

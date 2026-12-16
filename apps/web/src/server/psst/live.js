@@ -24,8 +24,9 @@ const LOG = 30;
 const MAX_MESSAGE = 300;
 const REPORTS_TO_BLOCK = 3;
 const REPORTS_A_DAY = 20; // from one address
-const PEOPLE_PER_ADDRESS = 40; // a whole school or phone network can share one
-const FILES_HELD = Number(process.env.PSST_FILES_MB || 200) * 1_000_000; // in memory, over all chats
+const PEOPLE_PER_ADDRESS = 120; // a whole school, or a part of a phone network, can share one
+const APART = 5 * MINUTE; // how long two people who left each other are kept apart
+const FILES_HELD = Number(process.env.PSST_FILES_MB || 120) * 1_000_000; // in memory, over all chats
 const AFTERWARDS = Number(process.env.PSST_AFTER_MS || 10 * MINUTE); // how long an ended chat can still be reported
 
 const FIRST = "Quiet Sleepy Brave Curious Gentle Lucky Tiny Clever Lost Happy Shy Wild Cosy Bright Odd Kind Mellow Swift Dreamy Salty".split(" ");
@@ -97,6 +98,8 @@ let filed = new Map(); // mark → reports sent today
 let counted = new Map(); // mark → how many new people it brought today
 let total = 0;
 const people = new Map(); // resume token → person
+const queue = new Set(); // everyone waiting, so a search never looks through the people who are talking
+const again = []; // who to look for once more, and when: [time, person], soonest first
 const presence = new Map(); // friend key → people here who hold it
 const suspects = new Map(); // report id → mark, so a reviewer can block someone they never see
 setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporters = new Map(); counted = new Map(); filed = new Map(); suspects.clear(); }, DAY).unref();
@@ -107,8 +110,9 @@ const markOf = (socket) => crypto.createHmac("sha256", salt).update(ipKeyGenerat
 const closed = () => process.env.PSST_CLOSED === "true";
 
 const send = (person, event, data = {}) => { person.socket?.emit(event, data); };
+const wait = (person, waiting) => { person.waiting = waiting; if (waiting) queue.add(person); else queue.delete(person); };
 const other = (person) => person.chat?.people.find((one) => one !== person);
-const here = () => [...people.values()].filter((person) => person.socket).length;
+const here = () => { let many = 0; for (const person of people.values()) if (person.socket) many += 1; return many; };
 
 const tooMany = (person, kind, max, windowMs) => {
   const now = Date.now();
@@ -171,7 +175,7 @@ const begin = (a, b, friend = null) => {
   const mode = friend ? "friend" : a.seek.mode;
   const countries = new Map([[a, a.seek?.from], [b, b.seek?.from]]);
   const chat = { people: [a, b], names, countries, mode, log: [], count: 0, began: Date.now(), keep: new Set(), swap: null, given: null, game: null, played: 0, used: {}, friend };
-  for (const person of chat.people) Object.assign(person, { chat, waiting: false });
+  for (const person of chat.people) { person.chat = chat; wait(person, false); }
   a.met.set(b, Date.now()); b.met.set(a, Date.now());
   for (const person of chat.people) send(person, "met", view(person));
 };
@@ -186,13 +190,15 @@ const end = (person, why = "left") => {
     Object.assign(one, { chat: null, last: chat, upload: null });
     setTimeout(() => { if (one.last === chat) one.last = null; }, AFTERWARDS).unref();
   }
-  person.avoid.set(them, Date.now() + 5 * MINUTE);
+  person.avoid.set(them, Date.now() + APART);
+  again.push([Date.now() + APART, person]);
   send(them, "over", { why });
 };
 
 const forget = (person) => {
   clearTimeout(person.timer);
   end(person);
+  wait(person, false);
   for (const each of person.keys) leaveFriend(person, each);
   people.delete(person.token);
 };
@@ -216,12 +222,16 @@ const leaveFriend = (person, shared) => {
 };
 
 const match = (person) => {
-  const found = choose(person, [...people.values()]);
+  const found = choose(person, queue);
   if (found) begin(person, found);
 };
-// Two people who skipped each other can fit again later, with nobody new arriving to set it off.
+// Two people who skipped each other can fit again later, with nobody new arriving to set it off. Everyone
+// else was already compared when the second of them arrived, so only these need another look.
 const sweep = () => {
-  for (const person of [...people.values()].filter((one) => one.waiting && one.socket).sort((a, b) => a.since - b.since)) if (person.waiting) match(person);
+  while (again.length && again[0][0] <= Date.now()) {
+    const [, person] = again.shift();
+    if (person.waiting && person.socket) match(person);
+  }
 };
 
 const block = (mark) => {
@@ -229,7 +239,7 @@ const block = (mark) => {
   for (const person of people.values()) {
     if (person.mark !== mark) continue;
     end(person);
-    person.waiting = false;
+    wait(person, false);
     send(person, "stopped", { code: "BLOCKED", error: REFUSED.BLOCKED });
   }
 };
@@ -249,15 +259,16 @@ const ACTIONS = {
     end(person);
     if (first) void welcome(person);
     // Changing the search keeps your place in the queue.
-    Object.assign(person, { seek, waiting: adult, since: person.waiting ? person.since : Date.now() });
+    Object.assign(person, { seek, since: person.waiting ? person.since : Date.now() });
+    wait(person, adult);
     match(person);
   },
-  stop(person) { person.waiting = false; },
+  stop(person) { wait(person, false); },
   // Asked while searching: what could they change to meet someone who is here now?
   ideas(person) {
     if (!person.waiting) return { want: false, to: false, mode: false };
     if (tooMany(person, "ideas", 15, MINUTE)) throw new Refusal("SLOW");
-    return ideas(person, [...people.values()]);
+    return ideas(person, queue);
   },
   say(person, { text: raw }) {
     const { chat } = person;
@@ -427,19 +438,30 @@ const SHAPE = { toss: "toss", share: "share", fetch: "fetch", play: "play", choo
 
 export function openPsst(io) {
   const room = io.of("/psst");
+  // Everyone sees how many people are here. With a crowd that's told less often, and a few hundred at a
+  // time, so messages never have to wait for it.
   let announced = "";
-  const count = () => {
+  const count = async () => {
     const now = { here: here(), total };
-    if (JSON.stringify(now) !== announced) { announced = JSON.stringify(now); room.emit("online", now); }
+    if (JSON.stringify(now) !== announced) {
+      announced = JSON.stringify(now);
+      let sent = 0;
+      for (const person of [...people.values()]) {
+        send(person, "online", now);
+        if ((sent += 1) % 200 === 0) await new Promise((next) => { setTimeout(next, 25); });
+      }
+    }
+    setTimeout(count, Math.max(3000, now.here * 4)).unref();
   };
   readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Psst total could not be read"));
-  setInterval(count, 3000).unref();
+  setTimeout(count, 3000).unref();
   setInterval(sweep, 2000).unref();
 
   room.use((socket, next) => {
     if (closed()) { next(new Error("CLOSED")); return; }
     const mark = markOf(socket); const back = people.has(socket.handshake.auth?.token);
-    const full = !back && [...people.values()].filter((person) => person.mark === mark).length >= PEOPLE_PER_ADDRESS;
+    let same = 0; if (!back) for (const person of people.values()) if (person.mark === mark) same += 1;
+    const full = same >= PEOPLE_PER_ADDRESS;
     next(full ? new Error("CROWDED") : undefined);
   });
   room.on("connection", (socket) => {

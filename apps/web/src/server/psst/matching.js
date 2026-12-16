@@ -7,7 +7,7 @@ const wants = (a, b) => a.mode === b.mode && (a.want === "any" || a.want === b.m
 export const fit = (a, b) => wants(a, b) && wants(b, a);
 
 const avoids = (a, b, now) => (a.avoid.get(b) || 0) > now;
-const free = (person, all, now) => all.filter((one) => one !== person && one.waiting && one.socket && !avoids(person, one, now) && !avoids(one, person, now));
+const free = (person, one, now) => one !== person && one.waiting && one.socket && !avoids(person, one, now) && !avoids(one, person, now);
 
 /** The best of the people who fit, or undefined. */
 export const choose = (person, all, now = Date.now()) => {
@@ -22,13 +22,19 @@ export const choose = (person, all, now = Date.now()) => {
     if (one.mark === person.mark) points -= 2 * HOUR;
     return points;
   };
-  return free(person, all, now).filter((one) => fit(person.seek, one.seek))
-    .map((one) => [score(one), one]).sort(([a], [b]) => b - a)[0]?.[1];
+  // One pass and nothing copied, because thousands can be waiting.
+  let best; let most = -Infinity;
+  for (const one of all) {
+    if (!fit(person.seek, one.seek) || !free(person, one, now)) continue;
+    const points = score(one);
+    if (points > most) { most = points; best = one; }
+  }
+  return best;
 };
 
 /** Which single changes would find someone who is waiting right now. Only yes or no, never who or how many. */
 export const ideas = (person, all, now = Date.now()) => {
-  const others = free(person, all, now); const { seek } = person;
+  const others = [...all].filter((one) => free(person, one, now)); const { seek } = person;
   const helps = (change) => others.some((one) => fit({ ...seek, ...change }, one.seek));
   return {
     want: seek.want !== "any" && helps({ want: "any" }),

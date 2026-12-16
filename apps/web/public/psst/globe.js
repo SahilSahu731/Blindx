@@ -35,14 +35,20 @@ const inside = (x, y, shape) => {
 };
 const point = (lat, lon) => [Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
 const place = (code) => (COUNTRIES[code] ? point(COUNTRIES[code][1], COUNTRIES[code][2]) : null);
-const dots = [];
-for (let lat = -82; lat <= 82; lat += 2.4) {
-  const around = Math.round(150 * Math.cos(lat * RAD));
-  for (let i = 0; i < around; i += 1) {
-    const lon = (i + (Math.round(lat / 2.4) % 2 ? 0.5 : 0)) / around * 360 - 180;
-    if (lat < -74 || LAND.some((shape) => inside(lon, lat, shape))) dots.push(point(lat, lon));
+// Where the land is takes a slow phone a while to work out, so that waits until a globe is wanted.
+let dots;
+const findLand = () => {
+  if (dots) return;
+  dots = [];
+  const shapes = LAND.map((shape) => { const [xs, ys] = [0, 1].map((i) => shape.map((pair) => pair[i])); return { shape, west: Math.min(...xs), east: Math.max(...xs), south: Math.min(...ys), north: Math.max(...ys) }; });
+  for (let lat = -82; lat <= 82; lat += 2.4) {
+    const near = shapes.filter(({ south, north }) => lat >= south && lat <= north); const around = Math.round(150 * Math.cos(lat * RAD));
+    for (let i = 0; i < around; i += 1) {
+      const lon = (i + (Math.round(lat / 2.4) % 2 ? 0.5 : 0)) / around * 360 - 180;
+      if (lat < -74 || near.some(({ shape, west, east }) => lon >= west && lon <= east && inside(lon, lat, shape))) dots.push(point(lat, lon));
+    }
   }
-}
+};
 const along = (a, b, t) => {
   const angle = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
   if (angle < 0.001) return a;
@@ -91,12 +97,13 @@ export function makeGlobe(canvas) {
     const sea = pen.createRadialGradient(C - R * 0.3, C - R * 0.5, R * 0.1, C, C, R);
     sea.addColorStop(0, "#2d48d6"); sea.addColorStop(1, "#182a96");
     pen.fillStyle = sea; pen.beginPath(); pen.arc(C, C, R, 0, 7); pen.fill();
-    const radius = size * 0.0042;
-    for (const dot of dots) {
-      const [x, y, depth] = turn(dot);
+    // Painting them one by one is faster than joining them into one big shape.
+    const radius = size * 0.0042; pen.fillStyle = "#fffefb";
+    for (const [dx, dy, dz] of dots) {
+      const b = dx * sl + dz * cl; const depth = dy * sp + b * cp;
       if (depth < 0.02) continue;
-      pen.globalAlpha = 0.3 + depth * 0.7; pen.fillStyle = "#fffefb";
-      pen.beginPath(); pen.arc(x, y, radius * (0.55 + depth * 0.6), 0, 7); pen.fill();
+      pen.globalAlpha = 0.3 + depth * 0.7; pen.beginPath();
+      pen.arc(C + (dx * cl - dz * sl) * R, C - (dy * cp - b * sp) * R, radius * (0.55 + depth * 0.6), 0, 7); pen.fill();
     }
     pen.globalAlpha = 1;
 
@@ -149,9 +156,12 @@ export function makeGlobe(canvas) {
   };
   const loop = (now) => { draw(now); frame = requestAnimationFrame(loop); };
 
+  // Usually ready long before anyone presses the button.
+  if (window.requestIdleCallback) setTimeout(() => requestIdleCallback(findLand), 2500);
+
   return {
     start(from, to) {
-      cancelAnimationFrame(frame);
+      findLand(); cancelAnimationFrame(frame);
       home = place(from) ?? [0, 0, 1]; goal = place(to); spot = null; landed = 0; trail = []; leg = null; look = home;
       if (calm.matches) look = goal ?? home; else wander(performance.now());
       frame = requestAnimationFrame(loop);

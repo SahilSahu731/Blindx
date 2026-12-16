@@ -1,3 +1,4 @@
+import { ipKeyGenerator } from "express-rate-limit";
 import { Server } from "socket.io";
 
 import { openPsst } from "../psst/live.js";
@@ -5,10 +6,12 @@ import { clientAddress } from "../utils/clientAddress.js";
 import { origins } from "../utils/origins.js";
 
 const MAX_EVENT_BYTES = 90_000;
-const MAX_CONNECTIONS_PER_IP = 60;
+// Phone networks put hundreds of people behind one address, and each comes back a few times.
+const MAX_CONNECTIONS_PER_IP = 400;
 const connectionAttempts = new Map();
 
-const requestAddress = (request) => clientAddress(request.headers["x-forwarded-for"], request.socket?.remoteAddress) || "unknown";
+// A home has billions of IPv6 addresses to pick from, so those count as one.
+const requestAddress = (request) => { const address = clientAddress(request.headers["x-forwarded-for"], request.socket?.remoteAddress); return address ? ipKeyGenerator(address) : "unknown"; };
 
 // Addresses are only remembered for as long as they are counted.
 const CONNECTION_WINDOW = 15 * 60 * 1000;

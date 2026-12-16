@@ -539,10 +539,14 @@ $("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => 
 /* ---------- throwing things ---------- */
 const showThings = (open) => pop($("things"), $("toss"), open);
 $("toss").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showFavs(false); showThings($("things").hidden); };
+const toss = async (thing, from) => {
+  if (!await doing("toss", { thing }) || !chat || chat.over) return;
+  note(`You threw a ${THINGS[thing][1].toLowerCase()} at ${chat.them}.`, 3000); if (!calm.matches) throwAt(thing, from, $("face"), burst);
+};
 $("things").append(...Object.entries(THINGS).map(([thing, [icon, name]]) => {
   const button = make("button"); const tile = make("i", icon); tile.ariaHidden = "true"; button.append(tile, name);
   // The shelf stays open, so you can throw a few.
-  button.onclick = async () => { if (!await doing("toss", { thing }) || !chat || chat.over) return; note(`You threw a ${name.toLowerCase()} at ${chat.them}.`, 3000); if (!calm.matches) throwAt(thing, button, $("face"), burst); };
+  button.onclick = () => toss(thing, button);
   return button;
 }));
 /* ---------- favs: one tap asks for their favourite ---------- */
@@ -904,7 +908,9 @@ socket.on("noswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them}
 socket.on("swapped", (data) => { if (chat && !chat.over) { chat.swap = null; drawSwapped(data); ping(`(!) ${chat.them} gave you their social`); } });
 socket.on("tossed", ({ thing }) => {
   if (!chat || chat.over || !Object.hasOwn(THINGS, thing)) return;
-  note(`${chat.them} threw a ${THINGS[thing][1].toLowerCase()} at you!`, 4000); ping(`(!) ${chat.them} threw something at you`);
+  note(`${chat.them} threw a ${THINGS[thing][1].toLowerCase()} at you!`, 7000);
+  const back = make("button", `${THINGS[thing][0]} Throw one back`); back.id = "back"; back.onclick = () => toss(thing, $("toss")); $("note").append(back);
+  ping(`(!) ${chat.them} threw something at you`);
   if (!calm.matches && !document.hidden) catchIt(thing, $("chat"), burst);
 });
 socket.on("typing", () => { if (!chat || chat.over) return; showDots(); });

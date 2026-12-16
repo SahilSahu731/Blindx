@@ -2,8 +2,8 @@
 
 /** What can be thrown: its picture, its name, what it does when it lands, and the bits it leaves. The server only takes these. */
 export const THINGS = {
-  rose: ["🌹", "Rose", "bounce", ["🌹", "🌸", "❤️"]],
-  kiss: ["💋", "Kiss", "stick", ["💋", "💕", "💖"]],
+  rose: ["🌹", "Rose", "petals", ["🌹", "🌸", "❤️"]],
+  kiss: ["💋", "Kiss", "kisses", ["💋", "💕", "💖"]],
   teddy: ["🧸", "Teddy", "bounce", ["💛", "✨", "🧸"]],
   coffee: ["☕", "Coffee", "bounce", ["🤎", "✨", "☕"]],
   pizza: ["🍕", "Pizza", "stick", ["🍕", "🧀", "🍅"]],
@@ -15,6 +15,25 @@ export const THINGS = {
 // A tab in the background never finishes its animations, so a timer clears up too.
 const bit = (text, name) => { const one = document.createElement("i"); one.className = name; one.ariaHidden = "true"; one.textContent = text; document.body.append(one); setTimeout(() => one.remove(), 5000); return one; };
 const middle = (element) => { const { left, top, width, height } = element.getBoundingClientRect(); return [left + width / 2, top + height / 2]; };
+
+// Petals drift down over the whole screen.
+const petals = () => {
+  for (let i = 0; i < 34; i += 1) {
+    const one = bit("", "petal"); const x = Math.random() * innerWidth; const sway = 30 + Math.random() * 70; const size = 0.7 + Math.random() * 0.8; const turn = Math.random() * 360;
+    one.style.backgroundColor = ["#e5284f", "#ff5c83", "#ff8fb3", "#c9173f"][i % 4];
+    one.animate([
+      { transform: `translate(${x}px,-30px) rotate(${turn}deg) scale(${size})`, opacity: 1 },
+      { transform: `translate(${x + sway}px,${innerHeight * 0.35}px) rotate(${turn + 140}deg) scale(${size})`, offset: 0.35 },
+      { transform: `translate(${x - sway * 0.6}px,${innerHeight * 0.7}px) rotate(${turn + 260}deg) scale(${size})`, opacity: 1, offset: 0.72 },
+      { transform: `translate(${x + sway * 0.4}px,${innerHeight + 30}px) rotate(${turn + 400}deg) scale(${size})`, opacity: 0.5 },
+    ], { duration: 2400 + Math.random() * 1500, delay: Math.random() * 700, easing: "linear", fill: "both" }).onfinish = () => one.remove();
+  }
+};
+// One kiss turns into lipstick marks all around it.
+const kisses = (x, y) => [[-105, -70, -22], [100, -50, 18], [-80, 85, 12], [92, 92, -14], [0, -135, 6]].forEach(([dx, dy, turn], i) => {
+  const one = bit("💋", "thrown"); const at = `translate(${x + dx}px,${y + dy}px) rotate(${turn}deg)`;
+  one.animate([{ transform: `${at} scale(2)`, opacity: 0 }, { transform: `${at} scale(.9)`, opacity: 1, offset: 0.12 }, { transform: `${at} scale(1)`, opacity: 1, offset: 0.7 }, { transform: `${at} scale(1)`, opacity: 0 }], { duration: 1700, delay: 130 + i * 130, fill: "both", easing: "ease-out" }).onfinish = () => one.remove();
+});
 
 /** It leaves your hand and gets smaller on its way to them. */
 export const throwAt = (thing, from, face, burst) => {
@@ -43,8 +62,9 @@ export const catchIt = (thing, screen, burst) => {
     screen.animate([{ translate: "0 0" }, { translate: `${side * 7}px 4px` }, { translate: `${side * -6}px -2px` }, { translate: "0 0" }], { duration: 260 });
     navigator.vibrate?.(35);
     if (hit === "splash") { one.remove(); return; }
+    if (hit === "petals") petals(); if (hit === "kisses") kisses(x, y);
     if (hit === "splat") { one.textContent = ""; one.classList.add("splat"); }
-    const end = hit === "bounce"
+    const end = hit === "bounce" || hit === "petals"
       ? one.animate([{ transform: `${at} scale(1.25)` }, { transform: `translate(${x - side * 40}px,${y - 70}px) scale(1) rotate(${side * -60}deg)`, easing: "ease-in" }, { transform: `translate(${x - side * 130}px,${innerHeight + 90}px) scale(.9) rotate(${side * -260}deg)` }], { duration: 900, easing: "ease-out", fill: "forwards" })
       : one.animate([{ transform: `${at} scale(.5)` }, { transform: `${at} scale(1.5)`, offset: 0.1 }, { transform: `${at} scale(1.35)`, opacity: 1, offset: 0.55 }, { transform: `translate(${x}px,${y + (hit === "splat" ? 150 : 24)}px) scale(1.3,1.45)`, opacity: 0 }], { duration: 2000, easing: "ease-in", fill: "forwards" });
     end.onfinish = () => one.remove();

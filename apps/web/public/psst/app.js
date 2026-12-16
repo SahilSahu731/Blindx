@@ -1111,7 +1111,8 @@ for (const id of ["link", "link2"]) {
 
 /* ---------- below the first screen ---------- */
 const glide = (to) => to.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
-// Away from the home page it opens in a new tab, so a chat is never lost.
+// Away from the home page these open in a new tab, so a chat is never lost.
+$("sponsor").onclick = (event) => { if (screen !== "home") { event.preventDefault(); window.open("/sponsors", "_blank", "noopener"); } };
 $("coffee").onclick = () => { if (screen === "home") glide($("support")); else window.open(COFFEE, "_blank", "noopener,noreferrer"); };
 $("tohow").onclick = (event) => { event.preventDefault(); glide($("about")); };
 $("totop").onclick = () => $("home").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" });

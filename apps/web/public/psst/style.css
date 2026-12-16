@@ -49,6 +49,9 @@ footer{position:relative;z-index:3;flex:none;background:var(--ink);padding:11px 
 @keyframes giveup{to{opacity:0;visibility:hidden}}
 
 #coffee{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 18px 6px 13px;border-radius:99px;background:var(--sun);font-size:16px;box-shadow:0 3px 0 #151a4559}
+#sponsor{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 18px 6px 14px;border-radius:99px;background:#ff9fc0;color:var(--ink);font-size:16px;font-weight:700;line-height:1.2;text-decoration:none;box-shadow:0 3px 0 #151a4559;transition:transform .12s,box-shadow .12s}
+#sponsor:hover{background:#ffb1cc;transform:translateY(-2px);box-shadow:0 5px 0 #151a4559}#sponsor:active{transform:translateY(2px);box-shadow:0 1px 0 #151a4559}#sponsor:focus-visible{outline-color:#fff}
+#sponsor svg{flex:none;width:21px;height:21px;fill:#fff;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}#sponsor b{font:inherit}
 #coffee:hover{background:#ffe267;box-shadow:0 5px 0 #151a4559}
 #coffee:active{box-shadow:0 1px 0 #151a4559}
 #coffee:focus-visible{outline-color:#fff}
@@ -567,7 +570,7 @@ dialog p{margin-bottom:18px}
  /* The top bar on a phone: three things the same height, pictures and numbers only. */
  #here.live,#coffee,#friends{flex:none;min-height:44px}#here.live{padding:6px 15px 6px 13px}#here.live b,#here.live.solo b{display:block;font-size:18px}
  #here.live span,#friends span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- #coffee,#friends{width:44px;padding:0;justify-content:center}#coffee b{display:none}
+ #coffee,#friends{width:44px;padding:0;justify-content:center}#coffee b{display:none}#sponsor{flex:none;width:44px;padding:0}#sponsor b{display:none}
  #near{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 5px;border:2px solid var(--ground);font-size:12px}
  .talking header{padding-block:6px}
  main{padding-inline:14px}#about{margin-inline:-14px;padding-inline:14px}footer{font-size:12.5px;padding:9px 14px}
@@ -593,3 +596,5 @@ dialog p{margin-bottom:18px}
 #say :is([type=submit],#recgo) svg{width:20px;height:20px;flex:none;fill:currentColor}
 @media(max-width:560px){#say :is([type=submit],#recgo){width:46px;min-height:46px;padding:0;border-radius:50%}#say :is([type=submit],#recgo) span{display:none}#say :is([type=submit],#recgo) svg{width:22px;height:22px;translate:1px 0}}
 @media(max-width:400px){#foot nav{justify-content:space-between;gap:0 4px}#foot nav a{font-size:13px;letter-spacing:-.01em;margin:0;padding-inline:2px}}
+/* With the Friends button there too, the smallest phones have no room. */
+@media(max-width:380px){header:has(#friends:not([hidden])) #sponsor{display:none}}

@@ -1137,6 +1137,17 @@ const locked = () => {
 };
 $("photo").onclick = () => { if (locked()) return; showEmojis(false); $("file").click(); };
 $("file").onchange = () => { const [file] = $("file").files; $("file").value = ""; void choosePhoto(file); };
+// Typing anywhere in the chat writes in the message box: focus moves before the letter lands, so
+// the first one isn't lost. Space, Enter and shortcuts stay with whatever has focus, and so does
+// typing into another box or while something is open on top. Pasting works the same way.
+document.addEventListener("keydown", (event) => {
+  const { key, target } = event; const shortcut = (event.ctrlKey || event.metaKey || event.altKey) && !event.getModifierState("AltGraph");
+  const pasting = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key.toLowerCase() === "v";
+  if (event.defaultPrevented || event.isComposing || (shortcut ? !pasting : key.length !== 1 || key === " ")) return;
+  if (!chat || chat.over || $("chat").hidden || !$("rec").hidden || !$("menu").hidden || !$("met").hidden || !$("reveal").hidden || document.querySelector("dialog[open]")) return;
+  if (target.closest?.("input,textarea,select,[contenteditable]")) return;
+  $("text").focus();
+});
 $("text").onpaste = (event) => { const file = [...event.clipboardData.files].find((each) => each.type.startsWith("image/")); if (file) { event.preventDefault(); if (!locked()) void choosePhoto(file); } };
 $("bigo").onclick = () => { const made = choosing; $("big").close(); if (made && chat && !chat.over) void share(made, { kind: "photo", size: made.size }); };
 

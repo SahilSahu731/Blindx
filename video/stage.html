@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/psst/fonts.css">
+<style>
+*{margin:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#3350e6;font-family:'Rethink Sans',sans-serif;color:#fff}
+#all{position:absolute;inset:0;overflow:hidden}
+#sky,#rays,#flash{position:absolute;inset:0}#sky{background:radial-gradient(circle at 50% 42%,#4d69f7 0,#3350e6 46%,#2a43cf 100%)}
+#rays{inset:-60%;background:repeating-conic-gradient(#fff 0 7.5deg,transparent 7.5deg 15deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.07}
+#stars i{position:absolute;border-radius:50%;background:#fff}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:50% 50%;border-radius:46px;background:#10143a;box-shadow:0 0 0 11px #10143a,0 0 0 13px #4a5ac0,0 50px 90px -10px #0c1240a6}
+.phone canvas{display:block;width:390px;height:844px;border-radius:38px}
+.words{position:absolute;font-weight:800;letter-spacing:-.035em;line-height:1.04}
+.words .w{display:inline-block;white-space:pre}.words small{display:block;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:#dfe5ff}
+.band{position:relative;display:inline-block;color:#151a45}.band>svg{position:absolute;z-index:-1;left:-.16em;top:-.02em;width:calc(100% + .62em);height:1.18em;overflow:visible}
+.who{position:absolute}.who svg{display:block;width:100%;overflow:visible}
+#logo{position:absolute;display:flex;align-items:center}#logo b{font-family:'Covered By Your Grace';font-weight:400;line-height:1}
+#cloth{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;z-index:5}
+.bit{position:absolute;left:0;top:0;line-height:1}
+#flash{background:#fff;opacity:0}
+</style></head><body><div id="all"><div id="sky"></div><div id="rays"></div><div id="stars"></div><div id="cast"></div><div id="phones"></div><div id="bits"></div><div id="text"></div><div id="logo"><img src="/psst/logo.svg"><b>Psst.</b></div><svg id="cloth" preserveAspectRatio="none"></svg><div id="flash"></div></div>
+<script type="module" src="/video/stage.js"></script></body></html>

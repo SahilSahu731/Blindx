@@ -339,11 +339,11 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 .half .air{left:44%}.half+.half .air{left:0;right:44%}.half:only-child .air{left:40%}
 .sun,.moon{width:24px;height:24px;margin:-12px 0 0 -4px;border-radius:50%;background:#ffd43b;box-shadow:0 0 0 6px #ffd43b40,0 0 22px 8px #ffd43b55}
 .moon{background:#fff3cf;background-image:radial-gradient(circle at 34% 36%,#e0cfa0 0 3px,#0000 3.500px),radial-gradient(circle at 66% 62%,#e0cfa0 0 4px,#0000 4.500px);box-shadow:0 0 18px 4px #fff3cf55}
-.star{width:3px;height:3px;border-radius:50%;background:#fff;animation:blink 2.8s ease-in-out infinite}
+.star{width:3px;height:3px;border-radius:50%;background:#fff;animation:starlight 2.8s ease-in-out infinite}
 .cloud{left:8%;top:62%;width:34px;height:11px;border-radius:9px;background:#ffffffb0;box-shadow:9px -6px 0 -1px #ffffffb0;animation:drift 14s ease-in-out infinite alternate}
 .cloud.two{left:58%;top:30%;scale:.7;opacity:.75;animation-duration:19s}
 .half+.half .cloud.two{left:40%}
-@keyframes blink{50%{opacity:.25}}
+@keyframes starlight{50%{opacity:.25}}
 @keyframes drift{to{translate:14px 0}}
 @media(max-height:620px){#sky2{display:none}}
 @media(max-width:560px){#sky2{height:56px;border-radius:17px}.half p{padding:0 12px}.half b{font-size:18px}}

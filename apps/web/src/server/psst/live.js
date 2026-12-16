@@ -7,9 +7,10 @@ import { COUNTRIES } from "../../../public/psst/countries.js";
 import { THINGS } from "../../../public/psst/throw.js";
 import { REACTIONS } from "../../../public/psst/reactions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
-import { normalize, saysMinor, scan } from "../pile/safety.js";
+import { normalize, saysMinor, scan } from "./safety.js";
 import { clientAddress } from "../utils/clientAddress.js";
 import { MOVES, startGame, TYPES, viewGame } from "./games.js";
+import { choose, ideas } from "./matching.js";
 import { collect, forReport, NAMES, SECONDS, trim, typeOf, weigh } from "./media.js";
 import PsstReport, { REASONS } from "./report.model.js";
 import { addOne, readTotal } from "./total.model.js";
@@ -102,7 +103,8 @@ setInterval(() => { salt = crypto.randomBytes(32); blocked = new Set(); reporter
 
 const addressOf = (socket) => clientAddress(socket.handshake.headers["x-forwarded-for"], socket.handshake.address);
 const markOf = (socket) => crypto.createHmac("sha256", salt).update(ipKeyGenerator(addressOf(socket))).digest("base64");
-const frozen = () => process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_WRITES !== "true";
+// Set PSST_CLOSED=true to close the chats in a hurry. The pages, the contact form and the admin page stay open.
+const closed = () => process.env.PSST_CLOSED === "true";
 
 const send = (person, event, data = {}) => { person.socket?.emit(event, data); };
 const other = (person) => person.chat?.people.find((one) => one !== person);
@@ -170,6 +172,7 @@ const begin = (a, b, friend = null) => {
   const countries = new Map([[a, a.seek?.from], [b, b.seek?.from]]);
   const chat = { people: [a, b], names, countries, mode, log: [], count: 0, began: Date.now(), keep: new Set(), swap: null, given: null, game: null, played: 0, used: {}, friend };
   for (const person of chat.people) Object.assign(person, { chat, waiting: false });
+  a.met.set(b, Date.now()); b.met.set(a, Date.now());
   for (const person of chat.people) send(person, "met", view(person));
 };
 
@@ -212,14 +215,13 @@ const leaveFriend = (person, shared) => {
   if (holders.size) tellFriends(shared); else presence.delete(shared);
 };
 
-// Both sides have to fit: what you want, and what they want.
-const suits = (a, b) => a.mode === b.mode && (a.want === "any" || a.want === b.me) && (a.to === "any" || a.to === b.from);
 const match = (person) => {
-  const now = Date.now();
-  const avoids = (a, b) => (a.avoid.get(b) || 0) > now;
-  const open = [...people.values()].filter((one) => one !== person && one.waiting && one.socket
-    && suits(person.seek, one.seek) && suits(one.seek, person.seek) && !avoids(person, one) && !avoids(one, person));
-  if (open.length) begin(person, pick(open));
+  const found = choose(person, [...people.values()]);
+  if (found) begin(person, found);
+};
+// Two people who skipped each other can fit again later, with nobody new arriving to set it off.
+const sweep = () => {
+  for (const person of [...people.values()].filter((one) => one.waiting && one.socket).sort((a, b) => a.since - b.since)) if (person.waiting) match(person);
 };
 
 const block = (mark) => {
@@ -246,10 +248,17 @@ const ACTIONS = {
     if (tooMany(person, "find", 30, 5 * MINUTE)) throw new Refusal("SLOW");
     end(person);
     if (first) void welcome(person);
-    Object.assign(person, { seek, waiting: adult });
+    // Changing the search keeps your place in the queue.
+    Object.assign(person, { seek, waiting: adult, since: person.waiting ? person.since : Date.now() });
     match(person);
   },
   stop(person) { person.waiting = false; },
+  // Asked while searching: what could they change to meet someone who is here now?
+  ideas(person) {
+    if (!person.waiting) return { want: false, to: false, mode: false };
+    if (tooMany(person, "ideas", 15, MINUTE)) throw new Refusal("SLOW");
+    return ideas(person, [...people.values()]);
+  },
   say(person, { text: raw }) {
     const { chat } = person;
     const text = normalize(raw);
@@ -425,9 +434,10 @@ export function openPsst(io) {
   };
   readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Psst total could not be read"));
   setInterval(count, 3000).unref();
+  setInterval(sweep, 2000).unref();
 
   room.use((socket, next) => {
-    if (frozen()) { next(new Error("CLOSED")); return; }
+    if (closed()) { next(new Error("CLOSED")); return; }
     const mark = markOf(socket); const back = people.has(socket.handshake.auth?.token);
     const full = !back && [...people.values()].filter((person) => person.mark === mark).length >= PEOPLE_PER_ADDRESS;
     next(full ? new Error("CROWDED") : undefined);
@@ -442,7 +452,7 @@ export function openPsst(io) {
       person.socket = socket;
       old?.disconnect(true);
     } else {
-      person = { token: token(), socket, chat: null, last: null, waiting: false, seek: null, avoid: new Map(), keys: new Set(), times: {} };
+      person = { token: token(), socket, chat: null, last: null, waiting: false, seek: null, since: 0, avoid: new WeakMap(), met: new WeakMap(), keys: new Set(), times: {} };
       people.set(person.token, person);
     }
     person.mark = markOf(socket);

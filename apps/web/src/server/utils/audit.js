@@ -1,4 +1,4 @@
-import AuditEvent from "../models/auditEvent.model.js";
+import AuditEvent from "../psst/audit.model.js";
 import { hashIp, requestIp } from "./security.js";
 
 const RETENTION_DAYS = Number(process.env.AUDIT_RETENTION_DAYS || 365);
@@ -8,8 +8,6 @@ export const writeAuditEvent = async (req, type, outcome, details = {}) => {
     await AuditEvent.create({
       type,
       outcome,
-      actorUserId: details.actorUserId || req.user?._id,
-      targetUserId: details.targetUserId,
       correlationId: req.id,
       ipHash: hashIp(requestIp(req)),
       userAgent: String(req.get?.("user-agent") || "unknown").slice(0, 300),

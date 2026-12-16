@@ -1,19 +1,17 @@
 services:
   - type: web
-    name: curevo
+    name: psst
     env: node
     rootDir: .
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /_health
+    # One instance only: people waiting and chatting live in its memory.
+    numInstances: 1
     envVars:
       - key: NODE_ENV
         value: production
-      - key: ALLOW_PRODUCTION_WRITES
-        value: "false"
       - key: NEXT_PUBLIC_ALLOW_INDEXING
-        value: "false"
-      - key: NEXT_PUBLIC_ENABLE_WELLNESS_TOOLS
         value: "false"
       - key: CLIENT_URL
         sync: false
@@ -25,21 +23,9 @@ services:
         sync: false
       - key: NEXT_PUBLIC_PSST_CONTACT
         sync: false
+      - key: NEXT_PUBLIC_PSST_OFFICER
+        sync: false
+      - key: PSST_CLOSED
+        value: "false"
       - key: TRUST_PROXY_HOPS
         value: "1"
-      - key: COOKIE_SAME_SITE
-        value: "lax"
-      - key: COOKIE_SECURE
-        value: "true"
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_CALLBACK_URL
-        sync: false

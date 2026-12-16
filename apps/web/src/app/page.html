@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Psst. Anonymous blind dates and blind friendships</title>
+<meta name="description" content="Chat with a stranger you can't see, for a date or a friendship. Free and anonymous: no account, no real name, and it starts in seconds.">
+<meta name="robots" content="{{robots}}">
+<link rel="canonical" href="{{site}}/">
+<meta name="application-name" content="Psst">
+<meta name="apple-mobile-web-app-title" content="Psst">
+<meta name="theme-color" content="#3350e6">
+<meta name="rating" content="mature">
+<link rel="icon" href="/psst/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/psst/favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/psst/icon-180.png">
+<link rel="manifest" href="/psst/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Psst">
+<meta property="og:title" content="Date someone you can't see.">
+<meta property="og:description" content="Anonymous chats with strangers, for a date or a friendship. No account, no name.">
+<meta property="og:url" content="{{site}}/">
+<meta property="og:image" content="{{site}}/psst/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A crowd of cartoon strangers, all wearing blindfolds">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Date someone you can't see.">
+<meta name="twitter:description" content="Anonymous chats with strangers, for a date or a friendship. No account, no name.">
+<meta name="twitter:image" content="{{site}}/psst/share.png">
+<meta name="twitter:image:alt" content="A crowd of cartoon strangers, all wearing blindfolds">
+<script type="application/ld+json">{{facts}}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="/psst/fonts.css">
+<link rel="stylesheet" href="/psst/style.css">
+<link rel="preload" href="/psst/fonts/covered-by-your-grace-latin.woff2" as="font" type="font/woff2" crossorigin>
+<noscript><style>#load{display:none}</style></noscript>
+</head>
+<body>
+<div id="load" role="status"><img src="/psst/logo.svg" alt="" width="132" height="128"><b aria-hidden="true">Psst.</b><span class="sr">Loading</span><i aria-hidden="true"></i></div>
+<header><h1><img src="/psst/logo.svg" alt="" width="40" height="39"><span>Psst.</span></h1><span id="here" role="status"></span><button type="button" id="coffee" aria-label="Support Psst"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.500 6.500c-1.200-1.300 1.200-2.200 0-3.800M12.500 6.500c-1.200-1.300 1.200-2.200 0-3.800"/><path d="M4 9.500h13v5.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#fff"/><path d="M17 11h1.300a2.700 2.700 0 0 1 0 5.400H16.800"/></svg><b>Support</b></button><button type="button" id="friends" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.800"/><path d="M2 20c0-4.200 3-6.500 7-6.500s7 2.300 7 6.500ZM15.500 4.600a3.700 3.700 0 0 1 0 6.900M18.300 14.300c2.300.900 3.700 2.900 3.700 5.700"/></svg><span>Friends</span><b id="near" hidden></b></button></header>
+<div id="knock" role="alert" hidden><span id="who"></span><button type="button" class="go" id="yes">Let them in</button><button type="button" id="no">Not now</button></div>
+
+<main id="home">
+  <div class="first">
+  <h2 id="title">Go on a blind date.</h2>
+  <p id="total" hidden><span id="faces" aria-hidden="true"></span><b></b> <span></span></p>
+  <form id="start" class="panel">
+    <fieldset class="mode"><legend class="sr">What are you here for?</legend>
+      <label><input type="radio" name="mode" value="date" checked><span><i class="duo" id="duo1" aria-hidden="true"></i>Blind date</span></label>
+      <label><input type="radio" name="mode" value="friend"><span><i class="duo" id="duo2" aria-hidden="true"></i>Blind friendship</span></label></fieldset>
+    <fieldset><legend>I'm a</legend>
+      <label><input type="radio" name="me" value="woman"><span>Woman</span></label>
+      <label><input type="radio" name="me" value="man"><span>Man</span></label>
+      <label><input type="radio" name="me" value="nonbinary"><span>Non-binary</span></label></fieldset>
+    <fieldset><legend>I want</legend>
+      <label><input type="radio" name="want" value="woman"><span>Women</span></label>
+      <label><input type="radio" name="want" value="man"><span>Men</span></label>
+      <label><input type="radio" name="want" value="nonbinary"><span>Non-binary</span></label>
+      <label><input type="radio" name="want" value="any"><span>Anyone</span></label></fieldset>
+    <div class="line"><span id="froml">From</span><button type="button" id="place2" aria-haspopup="dialog" aria-labelledby="froml place2"></button><select id="to" hidden></select></div>
+    <div class="line" id="ours" hidden><label for="from">I'm in</label><select id="from"></select></div>
+    <div class="check"><input type="checkbox" id="adult" aria-labelledby="agree"><label id="agree" for="adult">I'm 18 or older and agree to the <a href="/rules" target="_blank">rules</a>, <a href="/terms" target="_blank">terms</a> and <a href="/privacy" target="_blank">privacy policy</a></label></div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="go big" type="submit" id="go">Find my date</button>
+    <p id="known"></p>
+  </form>
+  <noscript><p>Psst needs JavaScript to find someone for you.</p></noscript>
+  </div>
+  <div id="about">
+    <section aria-labelledby="howh"><h2 id="howh">How it works</h2>
+      <ol class="cards">
+        <li><span aria-hidden="true">👋</span><h3>Say who you want to meet</h3><p>A blind date or a blind friendship, near you or anywhere in the world.</p></li>
+        <li><span aria-hidden="true">✈️</span><h3>Fly to a stranger</h3><p>A plane crosses the globe and lands in the country of the person it found.</p></li>
+        <li><span aria-hidden="true">💬</span><h3>Talk, play, stay in touch</h3><p>Chat, play games, throw a rose, and swap socials only if you both want to.</p></li>
+      </ol></section>
+    <section aria-labelledby="faqh"><h2 id="faqh">Good questions</h2>
+      <div class="faq">
+        <details><summary>Is it really anonymous?</summary><p>The other person sees a made-up name and your country. There is no account, and we never ask for your name or email. They only learn what you choose to tell or send them.</p></details>
+        <details><summary>Are my chats saved?</summary><p>No. They are gone within ten minutes after the chat ends. Only if one of you reports the chat, its last messages, the last drawing and the last photos and voice messages from the reported person go to a reviewer, for up to 30 days.</p></details>
+        <details><summary>Does it cost anything?</summary><p>No, Psst is free. Coffees and sponsors help pay for the servers.</p></details>
+        <details><summary>Can I talk to the same person again?</summary><p>Yes, if you both press Match. They show up in your friends, and you can knock when you are both here. If only you press it, they are never told.</p></details>
+        <details><summary>What if someone is rude?</summary><p>Press Leave and you are out at once. Press the red flag to report them. Three reports from different people block someone for the day. Strangers can't send you photos until you both press Match.</p></details>
+        <details><summary>Who can use it?</summary><p>Adults only. You have to be 18 or older. Never send money to someone you met here, and take your time before sharing who you are.</p></details>
+        <details><summary>How can I reach you?</summary><p>Write to us on the <a href="/contact">contact page</a>. You don't need an account, and an email only if you want a reply.</p></details>
+        <details><summary>Do I need an app?</summary><p>No, it works in the browser on your phone or computer. You can also add it to your home screen like an app.</p></details>
+      </div></section>
+    <section id="support" aria-labelledby="suph"><h2 id="suph">Keep Psst free</h2>
+      <div class="gifts">
+        <div id="cup"><span aria-hidden="true">☕</span><h3>Buy me a coffee</h3><p>I make Psst on my own. One coffee keeps the plane flying a little longer.</p><a class="go" id="buy" target="_blank" rel="noopener noreferrer"><svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path class="steam" d="M8.500 6.500c-1.200-1.300 1.200-2.200 0-3.800M12.500 6.500c-1.200-1.300 1.200-2.200 0-3.800"/><path d="M4 9.500h13v5.500a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#fff"/><path d="M17 11h1.300a2.700 2.700 0 0 1 0 5.400H16.800"/></svg><span>Buy me a coffee</span></a></div>
+        <div><h3>Sponsors</h3><p id="sponp">The first spot is open. Your logo could be right here.</p><ul id="sponsors"></ul><a id="join" target="_blank" rel="noopener noreferrer">Become a sponsor</a></div>
+      </div></section>
+    <section class="bye"><img src="/psst/logo.svg" alt="" width="99" height="96" loading="lazy"><h2>Someone is out there.</h2><div class="row"><button type="button" class="go" id="totop">Find them</button><button type="button" class="invite" id="link2"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 11.200 21.500 3 15 21l-3.700-7.200Z" fill="#fff"/><path d="M21.500 3 11.300 13.800l.200 5.700 2.600-3.200Z" fill="#c9d3ff"/></svg><span>Invite a friend</span></button></div></section>
+  </div>
+</main>
+
+<main id="wait" hidden>
+  <div id="sky" aria-hidden="true"></div>
+  <h2 id="waith" tabindex="-1"></h2>
+  <p id="waitp" role="status"></p>
+  <div id="world" aria-hidden="true"><canvas id="globe"></canvas></div>
+  <div id="met" class="pair" aria-hidden="true" hidden><div class="one"><i id="metyou"></i><b id="metyoun"></b></div><div class="one"><i id="metthem"></i><b id="metthemn"></b></div><span class="spark" id="spark"></span></div>
+  <div id="waitb">
+    <p id="clock" aria-hidden="true"><i></i><span>Searching</span><b id="time"></b></p>
+    <p id="tip"></p>
+    <button type="button" class="go" id="widen" hidden>Search the whole world</button>
+    <section id="offer" aria-labelledby="offerh" hidden><h3 id="offerh" tabindex="-1"></h3><p id="offerp"></p><div id="changes"></div><button type="button" id="keepon">Keep searching</button></section>
+    <div class="acts"><button type="button" class="invite" id="link"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 11.200 21.500 3 15 21l-3.700-7.200Z" fill="#fff"/><path d="M21.500 3 11.300 13.800l.200 5.700 2.600-3.200Z" fill="#c9d3ff"/></svg><span>Invite a friend</span></button><button type="button" id="stop">Stop</button></div>
+    <a id="backer" target="_blank" rel="sponsored noopener noreferrer" hidden></a>
+  </div>
+</main>
+
+<main id="chat" hidden>
+  <div id="top">
+  <div id="bar"><div id="face" aria-hidden="true"></div><i id="dot" aria-hidden="true"></i><div id="title2"><strong id="name" tabindex="-1"></strong><span id="place"></span></div><button type="button" id="skip" data-tip="Skip to someone new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.500l6.500 6.500L5 18.500M12.500 5.500 19 12l-6.500 6.500"/></svg><span>Next</span></button><button type="button" id="report" aria-label="Report" data-tip="Report this chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/></svg></button><button type="button" id="leave" data-tip="End this chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M10.500 12H21M17.500 8.500 21 12l-3.500 3.500"/></svg><span>Leave</span></button></div>
+  <div id="card"><button type="button" id="social" aria-label="Get social" aria-expanded="false" aria-controls="menu"><span id="four" aria-hidden="true"></span><b>Get social</b></button><div id="menu" hidden><p id="menup"></p><div id="apps" role="group" aria-labelledby="menup"></div><button type="button" class="go" id="askany"></button></div><button type="button" id="play" aria-label="Play" aria-expanded="false" aria-controls="games"><span aria-hidden="true">🎲</span><b>Play</b></button><div id="games" role="group" aria-label="Pick a game" hidden></div><button type="button" id="fav" aria-label="Ask for a fav" aria-expanded="false" aria-controls="favs"><span aria-hidden="true">⭐</span><b>Favs</b></button><div id="favs" hidden><p id="favsp">Ask what their favourite is</p><div id="favlist" role="group" aria-labelledby="favsp"></div><form id="favown"><label for="favtext">What's your fav</label><input id="favtext" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="anything else"><button type="submit" class="go">Ask</button></form></div><button type="button" id="toss" aria-label="Throw something" aria-expanded="false" aria-controls="things"><span aria-hidden="true">🌹</span><b>Throw</b></button><div id="things" role="group" aria-label="Throw something at their screen" hidden></div><button type="button" class="go" id="keep"></button></div>
+  </div>
+  <section id="stage" aria-label="Game" aria-live="polite" hidden></section>
+  <ol id="log" aria-live="polite" tabindex="0" aria-label="Your chat"></ol>
+  <div id="marks" role="group" aria-label="React" hidden></div>
+  <p id="note" role="status"></p>
+  <div id="starters" role="group" aria-label="Conversation starters">
+    <button type="button" id="fresh" aria-label="Show new starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5"/></svg></button>
+    <div id="strip"><div id="ideas"></div><button type="button" id="prev" aria-label="Earlier starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><button type="button" id="more" aria-label="More starters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button></div>
+  </div>
+  <form id="say"><div id="emojis" role="group" aria-label="Emoji" hidden></div><div id="box"><button type="button" id="smile" aria-label="Emoji" aria-expanded="false" aria-controls="emojis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M8 14.500q4 4 8 0M9 9.500v.01M15 9.500v.01"/></svg></button><label class="sr" for="text">Your message</label><input id="text" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="say something"><input type="file" id="file" accept="image/*" hidden><button type="button" id="photo" aria-label="Send a photo" data-tip="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.500" width="18" height="15" rx="3.500"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 17.500l5-4.500 3.500 3 3.500-3.500 4.500 4"/></svg><i class="lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/></svg></i></button><button type="button" id="mic" aria-label="Record a voice message" data-tip="Voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button></div><button class="go" type="submit" aria-label="Send"><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.600 4.200a1.200 1.200 0 0 1 1.650-1.400l16 7.900a1.450 1.450 0 0 1 0 2.600l-16 7.900a1.200 1.200 0 0 1-1.650-1.400L5.600 13.500l8.400-1.500-8.400-1.500Z"/></svg></button>
+    <div id="rec" hidden><button type="button" id="recx" aria-label="Throw it away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button><i aria-hidden="true"></i><span id="rect" role="timer">0:00</span><span id="recw" aria-hidden="true"></span></div><button type="button" class="go" id="recgo" aria-label="Send voice message" hidden><span>Send</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.600 4.200a1.200 1.200 0 0 1 1.650-1.400l16 7.900a1.450 1.450 0 0 1 0 2.600l-16 7.900a1.200 1.200 0 0 1-1.650-1.400L5.600 13.500l8.400-1.500-8.400-1.500Z"/></svg></button></form>
+  <section id="after" aria-labelledby="endh" hidden>
+    <div id="endface" aria-hidden="true"></div><h2 id="endh" tabindex="-1"></h2><p id="endp"></p>
+    <div class="row"><button type="button" class="go" id="next">Find someone again</button><button type="button" id="done">Go home</button></div>
+    <button type="button" id="report2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4.500c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/></svg>Report this chat</button>
+  </section>
+</main>
+
+<div id="reveal" hidden><h2 id="revealh"></h2><p id="revealp"></p><div class="pair" aria-hidden="true"><div class="one"><i id="revyou"></i><b>You</b></div><div class="one"><i id="revthem"></i><b id="revthemn"></b></div><span class="spark" id="revspark"></span></div></div>
+
+<div id="crowd" aria-hidden="true"></div>
+<footer id="foot"><span>A chat is only saved if someone reports it.</span> <nav aria-label="Small print"><a href="#about" id="tohow">How it works</a><a href="/rules">Rules</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a><a href="/sponsors">Sponsors</a></nav></footer>
+
+<dialog id="where" aria-labelledby="whereh"><div id="wheretop"><h2 id="whereh">Where from?</h2><button type="button" data-close>Close</button></div><input id="seekc" type="search" placeholder="Search countries" aria-label="Search countries" autocomplete="off" enterkeyhint="done"><ul id="places"></ul><p id="nowhere" role="status"></p></dialog>
+<dialog id="list" aria-labelledby="listh"><h2 id="listh">Friends</h2><p>They're saved only in this browser. You can talk when you're both here.</p><ul id="people"></ul><button type="button" data-close>Close</button></dialog>
+<dialog id="big" aria-labelledby="bigh"><h2 id="bigh">Send this photo?</h2><img id="bigi" alt=""><p id="bigp">They can keep a copy. Leave out your face, name or street if you want to stay a stranger.</p><div class="row"><button type="button" class="go" id="bigo">Send photo</button><button type="button" data-close>Cancel</button></div></dialog>
+<dialog id="why" aria-labelledby="whyh"><h2 id="whyh">What's wrong?</h2><p>This ends the chat and sends its last 30 messages, your last drawing together and the last photos and voice messages they sent to our reviewers. They aren't told who you are.</p><div class="pick" id="reasons"></div><button type="button" data-close>Cancel</button></dialog>
+<dialog id="help" aria-labelledby="helph"><h2 id="helph">You deserve more than a stranger right now.</h2>
+  <p>It sounds like you might be carrying something really heavy. We didn't send that message. Please talk to a person who is trained for this, even if you aren't sure it's serious enough.</p>
+  <ul><li>India: call Tele-MANAS on <a href="tel:14416">14416</a></li><li>United States: call or text <a href="tel:988">988</a></li><li>Anywhere else: <a href="https://findahelpline.com">findahelpline.com</a></li><li>In danger right now: call your local emergency number</li></ul>
+  <button type="button" class="go" data-close>Close</button></dialog>
+<script src="/socket.io/socket.io.min.js" defer></script>
+<script type="module" src="/psst/app.js"></script>
+</body>
+</html>

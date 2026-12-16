@@ -4,13 +4,13 @@ import { z } from "zod";
 
 import { writeAuditEvent } from "../utils/audit.js";
 import { requestIp } from "../utils/security.js";
-import { cookieOptions } from "../utils/session.js";
+import { cookieOptions } from "../utils/cookies.js";
 import { close, DEVICE, isOpen, SESSION, tryKey } from "./door.js";
 
 const SESSION_COOKIE = "psst_door";
 const DEVICE_COOKIE = "psst_device";
 // Only sent to the admin page's own requests, and never along from another site.
-const cookie = (maxAge) => ({ ...cookieOptions(maxAge), sameSite: "strict", path: "/api/psst", domain: undefined });
+const cookie = (maxAge) => ({ ...cookieOptions(maxAge), path: "/api/psst" });
 const body = z.object({ key: z.string().regex(/^\d{6}$/) }).strict();
 const SAID = {
   unset: [503, "No key has been set yet. Run npm run psst:key first."],

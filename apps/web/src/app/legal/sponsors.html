@@ -1,0 +1,31 @@
+<h1>Sponsor Psst</h1>
+<p class="lead">Psst is free, has no ads that follow people, and is made by one person. Sponsors keep it that way.</p>
+<h2>What you get</h2>
+<ul class="perks">
+<li><b>Your logo on the front page</b><span>Under "Keep Psst free", with a link to your site.</span></li>
+<li><b>Your name while people search</b><span>One sponsor at a time, as "Supported by" with your logo.</span></li>
+<li><b>No crowd</b><span>We'd rather have a few sponsors who fit than a wall of logos.</span></li>
+</ul>
+<h2>What we can't offer</h2>
+<p>We don't track anyone, so we can't tell you who saw your logo. Nothing about the people on Psst or their chats is ever shared with a sponsor. We say no to gambling, adult content, loans, and anything that isn't honest.</p>
+<form id="note" hidden>
+<h2>Tell us about you</h2>
+<input type="hidden" name="topic" value="sponsor">
+<label class="field" for="brand">Your name or brand</label>
+<input class="text" id="brand" name="brand" maxlength="80" required autocomplete="organization">
+<label class="field" for="link">Your website <i>(if you have one)</i></label>
+<input class="text" id="link" name="link" maxlength="200" inputmode="url" autocomplete="url" placeholder="example.com">
+<label class="field" for="email">Your email</label>
+<input class="text" id="email" name="email" type="email" maxlength="254" required autocomplete="email" aria-describedby="why">
+<p id="why" class="small">So we can write back. We use it for nothing else.</p>
+<label class="field" for="words">What would you like to do?</label>
+<textarea class="text" id="words" name="text" rows="5" minlength="10" maxlength="2000" required></textarea>
+<button type="submit" id="send">Send it</button>
+<p id="wrong" role="alert"></p>
+</form>
+<div id="sent" hidden><h2 tabindex="-1">Got it. Thank you!</h2><p id="sentp"></p><button type="button" id="again">Write another</button></div>
+<noscript><p>The form needs JavaScript.</p></noscript>
+{{contact}}
+<h2>Not a brand?</h2>
+<p>You can <a href="https://buymeacoffee.com/sahil_sahu" rel="noopener noreferrer" target="_blank">buy me a coffee</a> instead. For anything else, use the <a href="/contact">contact page</a>.</p>
+<script type="module" src="/psst/contact.js"></script>

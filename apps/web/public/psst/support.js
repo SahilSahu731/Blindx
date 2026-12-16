@@ -2,7 +2,7 @@
 export const COFFEE = "https://buymeacoffee.com/sahil_sahu";
 
 // Where "Become a sponsor" goes. It can also be an email: "mailto:hello@yoursite.com"
-export const JOIN = "/psst/contact#sponsor";
+export const JOIN = "/sponsors";
 
 // Your sponsors, shown in this order on the home page, and one at a time on the searching screen. To add one:
 // 1. Put their logo in this folder (public/psst), as an svg or png.

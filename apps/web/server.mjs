@@ -9,26 +9,14 @@ import next from "next";
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const development = process.env.NODE_ENV !== "production";
 
-// Local-only values may override the shared file; deployed environment variables
-// continue to take precedence because dotenv does not overwrite process.env.
+// What is already set wins over these files.
 dotenv.config({ path: path.join(webRoot, ".env.local"), quiet: true });
 dotenv.config({ path: path.join(webRoot, ".env"), quiet: true });
 
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.BIND_HOST || "0.0.0.0";
-const localOrigin = `http://localhost:${port}`;
-
-const legacyLocalOrigin = (value) => /^http:\/\/(?:localhost|127\.0\.0\.1):5000\/?$/.test(value || "");
-if (development && (!process.env.CLIENT_URL || legacyLocalOrigin(process.env.CLIENT_URL))) {
-  // The former split app may still have port 5000 values in a developer's ignored
-  // env files. Same-origin development deliberately normalizes those values.
-  process.env.CLIENT_URL = localOrigin;
-  if (!process.env.GOOGLE_CALLBACK_URL || legacyLocalOrigin(process.env.GOOGLE_CALLBACK_URL.replace(/\/api\/auth\/google\/callback$/, ""))) {
-    process.env.GOOGLE_CALLBACK_URL = `${localOrigin}/api/auth/google/callback`;
-  }
-} else if (!process.env.CLIENT_URL && process.env.RENDER_EXTERNAL_URL) {
-  process.env.CLIENT_URL = process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "");
-}
+const local = `http://localhost:${port}`;
+if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : (process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
 
 const [{ default: connectDB }, { initSocket }, { createApplication }] = await Promise.all([
   import("./src/server/config/db.js"),
@@ -36,44 +24,32 @@ const [{ default: connectDB }, { initSocket }, { createApplication }] = await Pr
   import("./src/server/index.js"),
 ]);
 
-const nextApplication = next({ dev: development, dir: webRoot, hostname, port });
-await nextApplication.prepare();
+const pages = next({ dev: development, dir: webRoot, hostname, port });
+await pages.prepare();
 
-const application = createApplication({ nextHandler: nextApplication.getRequestHandler() });
-const httpServer = createServer(application);
-const socketServer = initSocket(httpServer);
+const server = createServer(createApplication({ nextHandler: pages.getRequestHandler() }));
+const sockets = initSocket(server);
 try {
   await connectDB();
 } catch {
-  await nextApplication.close().catch(() => undefined);
+  await pages.close().catch(() => undefined);
   process.exit(1);
 }
 
-httpServer.listen(port, hostname, () => {
-  console.log(`Curevo is ready at ${development ? localOrigin : process.env.CLIENT_URL || `http://${hostname}:${port}`}`);
-});
+server.listen(port, hostname, () => { console.log(`Psst is ready at ${development ? local : process.env.CLIENT_URL}`); });
 
 let closing = false;
 const close = async (signal) => {
   if (closing) return;
   closing = true;
-  console.log(`Received ${signal}; closing Curevo cleanly.`);
-  const timeout = new Promise((resolve) => setTimeout(resolve, 10_000));
-  socketServer.disconnectSockets(true);
-  await Promise.race([
-    new Promise((resolve) => socketServer.close(resolve)),
-    timeout,
-  ]);
-  if (httpServer.listening) {
-    await Promise.race([
-      new Promise((resolve) => httpServer.close(resolve)),
-      timeout,
-    ]);
-  }
-  await Promise.race([nextApplication.close(), timeout]);
+  console.log(`Received ${signal}, closing.`);
+  const timeout = new Promise((resolve) => { setTimeout(resolve, 10_000); });
+  sockets.disconnectSockets(true);
+  await Promise.race([new Promise((resolve) => { sockets.close(resolve); }), timeout]);
+  if (server.listening) await Promise.race([new Promise((resolve) => { server.close(resolve); }), timeout]);
+  await Promise.race([pages.close(), timeout]);
   await Promise.race([mongoose.disconnect(), timeout]);
   process.exit(0);
 };
-
 process.on("SIGINT", () => void close("SIGINT"));
 process.on("SIGTERM", () => void close("SIGTERM"));

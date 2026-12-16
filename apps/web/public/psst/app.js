@@ -804,9 +804,9 @@ const ask = async (event, data) => {
 
 const look = async () => {
   save(sessionStorage, "psst.seek", seek);
-  chat = null; show("wait"); waiting(); drawBacker(); clock(); globe.start(seek.from, seek.to);
+  endOffer(); chat = null; show("wait"); waiting(); drawBacker(); clock(); offerLater(); globe.start(seek.from, seek.to);
   $("waitb").classList.remove("off"); $("met").hidden = true; $("globe").classList.remove("near"); $("widen").hidden = true; clearTimeout(patience);
-  if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = false; }, 12_000);
+  if (seek.to !== "any") patience = setTimeout(() => { $("widen").hidden = !$("offer").hidden; }, 12_000);
   $("waith").focus({ preventScroll: true });
   const first = !load(localStorage, "psst.counted", false);
   const answer = await ask("find", { ...seek, adult: true, ...(first ? { first } : {}) });
@@ -814,7 +814,46 @@ const look = async () => {
   if (answer.ok || screen !== "wait") return;
   home(); $("err").textContent = fail(answer);
 };
-const home = () => { clearTimeout(patience); chat = null; show("home"); };
+/* After three minutes without anyone, ask. The search goes on behind the question. If nobody answers
+   for two more minutes it stops, so that no one is matched with an empty chair. */
+const LIMIT = 3 * 60_000; const ANSWER = 2 * 60_000;
+let paused = false; let offering; let looking;
+const endOffer = () => { paused = false; clearTimeout(offering); clearInterval(looking); $("offer").hidden = true; $("waitb").classList.remove("asking", "paused"); };
+const CHANGES = {
+  want: () => seek.want !== "any" && ["Meet anyone", { want: "any" }],
+  to: () => seek.to !== "any" && ["Search the whole world", { to: "any" }],
+  mode: () => (seek.mode === "date" ? ["Try a blind friendship", { mode: "friend" }] : ["Try a blind date", { mode: "date" }]),
+};
+const drawOffer = async () => {
+  const answer = paused ? {} : await ask("ideas");
+  if (screen !== "wait" || chat || $("offer").hidden) return;
+  // What would find someone right now comes first.
+  const rows = Object.entries(CHANGES).map(([name, what]) => [what(), answer[name] === true]).filter(([what]) => what).sort(([, a], [, b]) => b - a);
+  const ready = rows.some(([, now]) => now);
+  $("offerp").textContent = paused ? "We stopped so nobody meets an empty chair. Carry on, or change something first."
+    : ready ? "Someone is waiting who fits if you change one thing." : online < 2 ? "You're the only one here right now. Keep going, or invite a friend." : "Nobody here fits what you picked yet. Changing one thing can help.";
+  const had = document.activeElement?.dataset?.change;
+  $("changes").replaceChildren(...rows.map(([[label, change], now]) => {
+    const button = document.createElement("button"); button.type = "button"; button.dataset.change = label; button.append(label); button.classList.toggle("now", now);
+    if (now) { const tag = document.createElement("small"); tag.textContent = "Someone's here"; button.append(tag); }
+    button.onclick = () => { seek = { ...seek, ...change }; look(); };
+    return button;
+  }));
+  if (had) [...$("changes").children].find((button) => button.dataset.change === had)?.focus();
+};
+const offer = () => {
+  if (screen !== "wait" || chat) return;
+  $("offerh").textContent = "Nobody yet. Try something else?"; $("widen").hidden = true; $("offer").hidden = false; $("waitb").classList.add("asking");
+  $("offerh").focus({ preventScroll: true }); ping("(?) Still searching"); void drawOffer(); looking = setInterval(() => { void drawOffer(); }, 10_000);
+  offering = setTimeout(() => {
+    if (screen !== "wait" || chat) return;
+    paused = true; clearInterval(looking); clearInterval(ticking); ask("stop"); globe.stop();
+    $("waith").textContent = "Search paused"; $("offerh").textContent = "Are you still there?"; $("waitb").classList.add("paused"); void drawOffer();
+  }, ANSWER);
+};
+const offerLater = () => { clearTimeout(offering); offering = setTimeout(offer, LIMIT); };
+$("keepon").onclick = () => { if (paused) { look(); return; } endOffer(); offerLater(); $("widen").hidden = seek.to === "any"; $("waith").focus({ preventScroll: true }); };
+const home = () => { clearTimeout(patience); endOffer(); chat = null; show("home"); };
 
 // The loading screen goes once we know where you were: the home page, or a chat that is still open.
 let loaded = false; let lift; const lifted = new Promise((done) => { lift = done; });
@@ -831,7 +870,7 @@ socket.on("hello", (data) => {
   if (friends.length) ask("friends", { keys: friends.map((friend) => friend.key) });
   if (data.chat) openChat(data.chat, false);
   else if (screen === "chat") closeChat("This chat has ended", "The connection dropped for too long.");
-  else if (screen === "wait" && !data.waiting && !chat) look();
+  else if (screen === "wait" && !data.waiting && !chat && !paused) look();
   // Refreshed while searching: carry on, rather than meet someone from the home page.
   else if (screen === "home" && data.waiting) { if (seek) look(); else ask("stop"); }
 });
@@ -882,7 +921,7 @@ const drawTotal = async (total) => {
 const count = (here, total) => {
   const crowded = online > 1;
   online = here; drawLive(here); drawTotal(total);
-  if (screen === "wait" && !chat && (online > 1) !== crowded) waiting();
+  if (screen === "wait" && !chat && (online > 1) !== crowded) { if ($("offer").hidden) waiting(); else void drawOffer(); }
 };
 socket.on("online", (data) => count(data.here, data.total));
 socket.on("met", (data) => openChat(data, true));
@@ -1063,10 +1102,10 @@ for (const id of ["link", "link2"]) {
     back = setTimeout(() => { label.textContent = INVITE; button.classList.remove("sent"); }, 3500);
   };
   button.onclick = async () => {
-    const url = `${location.origin}/psst`;
+    const url = `${location.origin}/`;
     // Phones open their own share sheet; everything else copies the link.
     if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Psst.", text: "Date someone you can't see.", url }); launch(button); say("Invite sent!", true); } catch { /* They closed it. */ } return; }
-    try { await navigator.clipboard.writeText(url); launch(button); say("Link copied!", true); } catch { say(`${location.host}/psst`, false); }
+    try { await navigator.clipboard.writeText(url); launch(button); say("Link copied!", true); } catch { say(location.host, false); }
   };
 }
 

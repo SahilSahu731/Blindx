@@ -48,12 +48,17 @@ footer{padding:26px 20px 44px;text-align:center}
 .topics input:checked+span{background:var(--ground);color:#fff}
 .topics input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
 #tip{margin:12px 0 0;color:#474d7d}#tip:empty{display:none}
-#words,#email{display:block;width:100%;padding:14px 18px;border:0;border-radius:18px;background:var(--soft);color:var(--ink);font:500 17px/1.5 "Rethink Sans",system-ui,sans-serif}
-#words{min-height:150px;resize:vertical}#email{min-height:52px}
-#words:focus,#email:focus{outline:0;background:#dde3ff}
+.text{display:block;width:100%;padding:14px 18px;border:0;border-radius:18px;background:var(--soft);color:var(--ink);font:500 17px/1.5 "Rethink Sans",system-ui,sans-serif}
+textarea.text{min-height:150px;resize:vertical}.text{min-height:52px}
+.text:focus{outline:0;background:#dde3ff}
 .small{margin:8px 0 0;color:#474d7d;font-size:15px}
 #send,#again{min-height:54px;margin-top:22px;padding:12px 30px;border:0;border-radius:16px;background:var(--sun);color:var(--ink);font:800 18px/1.2 "Rethink Sans",system-ui,sans-serif;cursor:pointer}
 #send:hover:enabled,#again:hover{background:#ffe267}#send:disabled{opacity:.6;cursor:default}
 #wrong{margin:14px 0 0;color:#a51335;font-weight:700}#wrong:empty{display:none}
 #sent{padding:26px;border-radius:22px;background:#e2f8e9}#sent h2{margin:0 0 8px;outline:0}#sent p{overflow-wrap:anywhere}#sent #again{margin-top:6px}
-@media(max-width:360px){nav{margin-left:-8px}nav a{padding:6px 9px}}
+
+body:has(.lost){padding:12vh 14px 0}.lost{border-radius:28px;text-align:center}.lost p{margin-inline:auto}.lost .back{margin-top:12px;color:var(--ink)}
+.text::placeholder{color:#6a70a0}
+.perks{display:grid;gap:10px;max-width:none;padding:0;list-style:none}.perks li{margin:0;padding:16px 20px;border-radius:18px;background:var(--soft)}.perks b,.perks span{display:block}.perks b{font-size:19px}
+@media(max-width:460px){nav{gap:0;margin:0 -8px;width:calc(100% + 16px);justify-content:space-between}nav a{padding:6px 9px;font-size:15px}}
+@media(max-width:360px){nav a{padding:6px 7px;font-size:14px}}

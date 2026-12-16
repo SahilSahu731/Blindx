@@ -11,7 +11,7 @@ import { trim } from "../psst/media.js";
 import { DARES, DRAWINGS, FAVS, PAIRS, ROUNDS } from "../../../public/psst/games.js";
 import { QUESTIONS, TAPS } from "../../../public/psst/questions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
-import { saysMinor, scan } from "../pile/safety.js";
+import { saysMinor, scan } from "../psst/safety.js";
 
 process.env.PSST_GRACE_MS = "400";
 
@@ -38,9 +38,9 @@ test("usernames are tidied, and other sites and phone numbers are refused", () =
   for (const { url } of Object.values(APPS)) if (url) assert.match(url, /^https:/);
 });
 
-// Its own database, because test files run side by side.
-const uri = process.env.PILE_TEST_DB?.replace("pile_test", "pile_test_psst");
-const live = (name, work) => test(name, { skip: uri ? false : "set PILE_TEST_DB to run" }, work);
+// A throwaway database, which is emptied.
+const uri = process.env.PSST_TEST_DB;
+const live = (name, work) => test(name, { skip: uri ? false : "set PSST_TEST_DB to run" }, work);
 let http;
 let io;
 let url;
@@ -299,12 +299,12 @@ live("files that are not what they say, or too big, or too many, are refused", a
 
 test("every file the page and its app info point to exists", async () => {
   const read = (path) => readFile(new URL(`../../../${path}`, import.meta.url), "utf8");
-  const page = await read("src/app/psst/page.html");
-  const paths = new Set([...`${page}${await read("public/psst/manifest.webmanifest")}`.matchAll(/"(?:\{\{site\}\})?(\/(?:psst|you-too)\/[\w./-]+)"/g)].map(([, path]) => path));
+  const page = await read("src/app/page.html");
+  const paths = new Set([...`${page}${await read("public/psst/manifest.webmanifest")}`.matchAll(/"(?:\{\{site\}\})?(\/psst\/[\w./-]+)"/g)].map(([, path]) => path));
   assert.ok(paths.size > 8);
-  for (const path of paths) await access(new URL(/\.\w+$/.test(path) ? `../../../public${path}` : `../../app/psst/legal/${path.split("/").at(-1)}.html`, import.meta.url));
+  for (const path of paths) await access(new URL(/\.\w+$/.test(path) ? `../../../public${path}` : `../../app/legal/${path.split("/").at(-1)}.html`, import.meta.url));
   // Every link between the small print pages leads somewhere too.
-  for (const name of ["rules", "privacy", "terms", "contact"]) for (const [, to] of (await read(`src/app/psst/legal/${name}.html`)).matchAll(/href="\/psst\/(\w+)"/g)) await access(new URL(`../../app/psst/legal/${to}.html`, import.meta.url));
+  for (const name of ["rules", "privacy", "terms", "contact", "sponsors"]) for (const [, to] of (await read(`src/app/legal/${name}.html`)).matchAll(/href="\/(\w+)"/g)) await access(new URL(`../../app/legal/${to}.html`, import.meta.url));
 });
 
 live("the total counts each new person once, and is only a number", async () => {
@@ -401,21 +401,55 @@ test("nothing behind the admin door answers without signing in", async () => {
   } finally { server.close(); }
 });
 
+const seeker = (seek, more = {}) => ({ seek: { mode: "date", me: "woman", want: "any", from: "IN", to: "any", ...seek }, waiting: true, socket: {}, since: 0, mark: Math.random(), avoid: new Map(), met: new Map(), ...more });
+test("people only meet when both fit, and the fairest match comes first", async () => {
+  const { choose, ideas } = await import("../psst/matching.js"); const now = 10 * 60_000;
+  const me = seeker({ me: "man", want: "woman", from: "US" }, { since: now });
+  const early = seeker({}, { since: now - 60_000 }); const late = seeker({}, { since: now - 5000 }); const picky = seeker({ want: "man", to: "US" }, { since: now - 30_000 });
+  assert.equal(choose(me, [me, late, early], now), early, "longest wait first");
+  assert.equal(choose(me, [late, early, picky], now), picky, "then whoever has fewer chances");
+  for (const wrong of [{ me: "man" }, { want: "woman" }, { to: "BR" }, { mode: "friend" }]) assert.equal(choose(me, [seeker(wrong)], now), undefined, JSON.stringify(wrong));
+  for (const gone of [{ waiting: false }, { socket: null }]) assert.equal(choose(me, [seeker({}, gone)], now), undefined);
+  me.met.set(early, now - 60_000); assert.equal(choose(me, [early, late], now), late, "a new face first"); assert.equal(choose(me, [early], now), early, "but a familiar one is better than nobody");
+  early.avoid.set(me, now + 1000); assert.equal(choose(me, [early], now), undefined, "either side can be avoiding the other"); assert.equal(choose(me, [early], now + 2000), early);
+  const twin = seeker({}, { mark: me.mark, since: 0 }); assert.equal(choose(me, [twin, late], now), late, "not yourself in another tab, if there's anyone else");
+  assert.deepEqual(ideas(me, [seeker({ me: "nonbinary" })], now), { want: true, to: false, mode: false });
+  assert.deepEqual(ideas(me, [seeker({ mode: "friend" })], now), { want: false, to: false, mode: true });
+  const local = seeker({ to: "BR" }); assert.deepEqual(ideas(local, [seeker({ me: "man" })], now), { want: false, to: true, mode: false });
+  assert.deepEqual(ideas(me, [seeker({ me: "nonbinary", to: "BR" })], now), { want: false, to: false, mode: false }, "they have to want you too");
+});
+
+test("the real server has every address the pages call, and only takes forms from its own pages", async (t) => {
+  const { store: saved } = await import("../psst/door.model.js"); t.mock.method(saved, "get", async () => null);
+  process.env.SESSION_SECRET ??= "x".repeat(40); const { createApplication } = await import("../index.js");
+  const server = createServer(createApplication()); await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); }); const base = `http://127.0.0.1:${server.address().port}/api`;
+  try {
+    const given = await fetch(`${base}/csrf`); const { csrfToken } = await given.json(); const [cookie] = given.headers.getSetCookie()[0].split(";");
+    const post = (headers) => fetch(`${base}/psst/contact`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ topic: "idea", text: "short" }) });
+    assert.equal((await post({ cookie, "X-CSRF-Token": csrfToken })).status, 400, "it got as far as reading the form");
+    assert.equal((await post({ cookie })).status, 403); assert.equal((await post({ cookie, "X-CSRF-Token": csrfToken, origin: "https://evil.example" })).status, 403);
+    for (const path of ["psst/door", "psst/review", "psst/notes"]) { const answer = await fetch(`${base}/${path}`); assert.notEqual(answer.status, 404, path); if (path !== "psst/door") assert.equal(answer.status, 401, path); }
+    assert.equal((await fetch(`${base}/auth/login`)).status, 404);
+  } finally { server.close(); }
+});
+
 test("the contact page saves only what was typed, and says what is wrong", async (t) => {
   const { default: express } = await import("express"); const { makeContact } = await import("../psst/contact.routes.js"); const { default: PsstNote } = await import("../psst/note.model.js");
   const saved = []; let count = 0; t.mock.method(PsstNote, "countDocuments", async () => count);
   t.mock.method(PsstNote, "create", async (data) => { await new PsstNote(data).validate(); saved.push(data); });
-  const app = express(); app.use(express.json()); app.use("/contact", makeContact({ limit: 4 }));
+  const app = express(); app.use(express.json()); app.use("/contact", makeContact({ limit: 5 }));
   const server = createServer(app); await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
   const post = (body) => fetch(`http://127.0.0.1:${server.address().port}/contact`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const sponsor = { topic: "sponsor", text: "We would love the first spot.", email: "tea@example.com", brand: "Tea", link: "tea.example.com" };
   const good = { topic: "idea", text: "  Please add more games.  " };
   try {
-    for (const bad of [{}, { ...good, topic: "nope" }, { ...good, text: "short" }, { ...good, text: "a".repeat(2001) }, { ...good, email: "nope" }, { ...good, email: { $ne: 1 } }, { ...good, extra: 1 }]) {
+    for (const bad of [{}, { ...good, topic: "nope" }, { ...good, text: "short" }, { ...good, text: "a".repeat(2001) }, { ...good, email: "nope" }, { ...good, email: { $ne: 1 } }, { ...good, extra: 1 }, { ...good, topic: "sponsor" }, { ...sponsor, email: "" }, { ...sponsor, brand: " " }, { ...sponsor, link: "javascript:alert(1)" }, { ...sponsor, link: "not a site" }, { ...good, brand: "Tea" }]) {
       const answer = await post(bad); assert.equal(answer.status, 400, JSON.stringify(bad).slice(0, 60)); assert.ok((await answer.json()).error);
     }
     assert.equal((await post(good)).status, 201); assert.equal((await post({ ...good, email: "a@example.com" })).status, 201);
     assert.deepEqual(Object.keys(saved[0]).sort(), ["at", "expiresAt", "text", "topic"]); assert.equal(saved[0].text, "Please add more games."); assert.equal(saved[1].email, "a@example.com");
     assert.equal(saved[0].expiresAt - saved[0].at, 90 * 24 * 60 * 60 * 1000);
+    assert.equal((await post(sponsor)).status, 201); assert.equal(saved[2].link, "https://tea.example.com/"); assert.equal(saved[2].brand, "Tea");
     count = 2000; assert.equal((await post(good)).status, 503); assert.equal((await post({ ...good, topic: "safety" })).status, 201);
     count = 0; assert.equal((await post(good)).status, 201); assert.equal((await post(good)).status, 429);
   } finally { server.close(); }
@@ -429,7 +463,7 @@ test("a chat only holds on to the newest files", () => {
 
 before(async () => {
   if (!uri) return;
-  assert.match(uri, /pile_test/);
+  assert.match(uri, /psst_test/);
   await mongoose.connect(uri);
   ({ default: PsstReport } = await import("../psst/report.model.js"));
   const { openPsst } = await import("../psst/live.js");

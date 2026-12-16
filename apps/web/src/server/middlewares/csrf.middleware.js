@@ -1,19 +1,14 @@
-import { cookieOptions } from "../utils/session.js";
+import { cookieOptions } from "../utils/cookies.js";
+import { origins } from "../utils/origins.js";
 import { hashToken, randomToken, safeEqual } from "../utils/security.js";
 
-export const CSRF_COOKIE = "curevo_csrf";
-
-const allowedOrigins = () => new Set(
-  [process.env.CLIENT_URL, ...(process.env.ADDITIONAL_CLIENT_ORIGINS || "").split(",")]
-    .filter(Boolean)
-    .map((value) => value.trim().replace(/\/$/, "")),
-);
+export const CSRF_COOKIE = "psst_csrf";
 
 const signedValue = (token) => `${token}.${hashToken(`csrf:${token}`)}`;
 
 export const issueCsrfToken = (req, res) => {
   const token = randomToken(24);
-  res.cookie(CSRF_COOKIE, signedValue(token), { ...cookieOptions(2 * 60 * 60 * 1000), httpOnly: true });
+  res.cookie(CSRF_COOKIE, signedValue(token), cookieOptions(2 * 60 * 60 * 1000));
   res.status(200).json({ success: true, csrfToken: token });
 };
 
@@ -22,7 +17,7 @@ export const validateCsrf = (req, res, next) => {
 
   const origin = req.get("origin");
   const referer = req.get("referer");
-  const allowed = allowedOrigins();
+  const allowed = origins();
   let source = origin || null;
   if (!source && referer) {
     try {
@@ -31,7 +26,7 @@ export const validateCsrf = (req, res, next) => {
       return res.status(403).json({ success: false, error: "Request origin rejected", requestId: req.id });
     }
   }
-  const originRequired = process.env.NODE_ENV === "production" && process.env.ALLOW_NON_BROWSER_CLIENTS !== "true";
+  const originRequired = process.env.NODE_ENV === "production";
   if ((source && !allowed.has(source)) || (!source && originRequired)) {
     return res.status(403).json({ success: false, error: "Request origin rejected", requestId: req.id });
   }

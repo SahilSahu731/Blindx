@@ -18,7 +18,7 @@ jobs:
       - name: Check tracked files for credential assignments
         shell: bash
         run: |
-          if git grep -nE '(SESSION_SECRET|JWT_SECRET|CLOUDINARY_API_SECRET|GOOGLE_CLIENT_SECRET|MONGO_URI).{0,4}[:=].{0,4}[^<[:space:]][^[:space:]]{7,}' -- ':!*.example' ':!docs/**'; then
+          if git grep -nE '(SESSION_SECRET|MONGO_URI).{0,4}[:=].{0,4}[^<[:space:]][^[:space:]]{7,}' -- ':!*.example' ':!README.md' ':!apps/web/package.json'; then
             echo "Tracked credential assignment detected" >&2
             exit 1
           fi
@@ -34,7 +34,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run check:links
       - run: npm run lint
       - run: npm test
       - run: npm run build

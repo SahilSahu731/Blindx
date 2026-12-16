@@ -3,8 +3,8 @@ import "./env.js";
 
 // Request bodies, query strings, and route params are rejected when they contain
 // operator/prototype keys before reaching Mongoose. Global sanitizeFilter cannot be
-// used here: Mongoose 8 rewrites trusted server-side filters such as
-// `{ expiresAt: { $gt: now } }` into an invalid `$eq` object, breaking sessions.
+// used here: Mongoose rewrites trusted server-side filters such as
+// `{ expiresAt: { $gt: now } }` into an invalid `$eq` object.
 mongoose.set("sanitizeFilter", false);
 mongoose.set("strictQuery", true);
 
@@ -30,7 +30,7 @@ const connectDB = async () => {
   const uri = process.env.MONGO_URI;
 
   if (!uri) {
-    throw new Error("MONGO_URI is missing. Set it in apps/web/.env.local before starting Curevo.");
+    throw new Error("MONGO_URI is missing. Set it in apps/web/.env.local before starting Psst.");
   }
 
   try {
@@ -47,7 +47,7 @@ const connectDB = async () => {
     if (isSrvLookupError(error) && uri.startsWith("mongodb+srv://")) {
       console.error(`Could not resolve Atlas SRV host: ${getMongoHost(uri)}`);
       console.error("Fix MONGO_URI with the exact Atlas connection string, or use local dev MongoDB:");
-      console.error("Set MONGO_URI to a local mongodb://127.0.0.1:27017/curevo value when developing.");
+      console.error("Set MONGO_URI to a local mongodb://127.0.0.1:27017/psst value when developing.");
     }
 
     throw error;

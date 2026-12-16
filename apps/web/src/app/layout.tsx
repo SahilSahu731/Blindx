@@ -1,46 +1,16 @@
 import type { Metadata } from "next";
-import "./globals.css";
-import Providers from "./providers";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  title: {
-    default: "Curevo | Small steps for steadier days",
-    template: "%s | Curevo",
-  },
-  description: "Self-guided paths for focus, reflection, routines, and everyday wellbeing—made to meet you where you are.",
-  keywords: ["self-guided wellbeing", "focus tools", "procrastination support", "reflection prompts", "gentle routines", "Curevo"],
-  authors: [{ name: "Curevo" }],
-  creator: "Curevo",
-  publisher: "Curevo",
-  openGraph: {
-    title: "Curevo | Small steps for steadier days",
-    description: "Self-guided paths for focus, reflection, routines, and everyday wellbeing.",
-    url: "/",
-    siteName: "Curevo",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Curevo | Small steps for steadier days",
-    description: "Self-guided paths for focus, reflection, routines, and everyday wellbeing.",
-  },
-  robots: {
-    index: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
-    follow: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
-  },
-};
+// Only the "not found" page uses this. Every other page is a plain html file with its own head.
+export const metadata: Metadata = { title: "Not found | Psst", robots: "noindex", icons: "/psst/favicon.svg" };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-dvh bg-background text-foreground antialiased">
-        <Providers>{children}</Providers>
-      </body>
+    <html lang="en">
+      <head>
+        <link rel="stylesheet" href="/psst/fonts.css" />
+        <link rel="stylesheet" href="/psst/legal.css" />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

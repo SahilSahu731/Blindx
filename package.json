@@ -1,34 +1,21 @@
 {
-  "name": "curevo",
+  "name": "psst",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
     "apps/web"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @curevo/web",
-    "build": "npm run build --workspace @curevo/web",
-    "start": "npm run start --workspace @curevo/web",
-    "lint": "npm run lint --workspace @curevo/web",
-    "test": "npm run test --workspace @curevo/web",
-    "check:links": "npm run check:links --workspace @curevo/web",
-    "verify": "npm run verify --workspace @curevo/web",
-    "seed": "npm run seed --workspace @curevo/web",
-    "audit:data": "npm run audit:data --workspace @curevo/web",
-    "tag:legacy-seed": "npm run tag:legacy-seed --workspace @curevo/web",
-    "migrate:m3-records": "npm run migrate:m3-records --workspace @curevo/web",
-    "retention:sweep": "npm run retention:sweep --workspace @curevo/web",
-    "notifications:reminders": "npm run notifications:reminders --workspace @curevo/web",
-    "migrate:m4-integrity": "npm run migrate:m4-integrity --workspace @curevo/web",
-    "migrate:m5-workflows": "npm run migrate:m5-workflows --workspace @curevo/web",
-    "doctors:verification-expiry": "npm run doctors:verification-expiry --workspace @curevo/web",
-    "verify:m4-concurrency": "npm run verify:m4-concurrency --workspace @curevo/web",
-    "smoke:auth": "npm run smoke:auth --workspace @curevo/web"
+    "dev": "npm run dev --workspace @psst/web",
+    "build": "npm run build --workspace @psst/web",
+    "start": "npm run start --workspace @psst/web",
+    "lint": "npm run lint --workspace @psst/web",
+    "test": "npm run test --workspace @psst/web",
+    "verify": "npm run verify --workspace @psst/web",
+    "psst:key": "npm run psst:key --workspace @psst/web"
   },
   "overrides": {
-    "dompurify": "3.5.1",
     "engine.io": "6.6.13",
-    "form-data": "4.0.6",
     "path-to-regexp": "8.4.2",
     "postcss": "8.5.26",
     "sharp": "0.35.6",

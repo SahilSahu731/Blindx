@@ -25,7 +25,7 @@ try {
   if (problem) throw new Error(problem);
   if (await ask("The same key again: ") !== key) throw new Error("Those two weren't the same. Nothing was changed.");
   await setKey(store, key);
-  console.log("Done. Only a hash of the key was saved. Open /psst/admin and sign in with it.");
+  console.log("Done. Only a hash of the key was saved. Open /admin and sign in with it.");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

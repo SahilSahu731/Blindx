@@ -8,7 +8,7 @@ const call = async (path, data) => {
   const options = { credentials: "same-origin", cache: "no-store" };
   try {
     if (data) {
-      const { csrfToken } = await (await fetch("/api/auth/csrf", options)).json();
+      const { csrfToken } = await (await fetch("/api/csrf", options)).json();
       Object.assign(options, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: JSON.stringify(data) });
     }
     const answer = await fetch(`/api/psst/${path}`, options);
@@ -23,7 +23,7 @@ let trying = false;
 const drawDots = () => { const { length } = $("key").value; [...$("dots").children].forEach((dot, i) => { dot.classList.toggle("on", i < length); dot.classList.toggle("at", i === Math.min(length, 5)); }); };
 const showDoor = (why = "") => {
   // Nothing that was reported stays behind on a signed-out page.
-  clearInterval(refreshing); $("reports").replaceChildren(); $("notes").replaceChildren(); show("reports"); $("toreports").textContent = "Reports"; $("tonotes").textContent = "Messages"; $("sum").textContent = "";
+  clearInterval(refreshing); $("reports").replaceChildren(); $("notes").replaceChildren(); $("sponsors").replaceChildren(); for (const name of Object.keys(TABS)) tally(name, 0, ""); show("reports"); $("sum").textContent = "";
   $("inside").hidden = $("out").hidden = true; $("door").hidden = false; $("no").textContent = why; $("key").value = ""; drawDots(); $("key").focus();
 };
 const enter = async () => {
@@ -97,17 +97,20 @@ const drawReport = (report) => {
 };
 /* ---------- the messages from the contact page ---------- */
 const TOPICS = { safety: "Someone's safety", law: "Police or legal", privacy: "Privacy", broken: "Something is broken", idea: "An idea", sponsor: "Sponsoring", other: "Something else" };
-const ABOUT = { reports: $("about").textContent, notes: "These came from the contact page. Pressing Reply opens your own email app, so they will see the address you send from. Messages are deleted after 90 days." };
-const sums = { reports: "", notes: "" }; let tab = "reports";
+const MAIL = "Pressing Reply opens your own email app, so they will see the address you send from. Messages are deleted after 90 days.";
+const TABS = { reports: ["Reports", $("about").textContent], notes: ["Messages", `These came from the contact page. ${MAIL}`], sponsors: ["Sponsors", `These came from the sponsors page. ${MAIL}`] };
+const sums = { reports: "", notes: "", sponsors: "" }; let tab = "reports";
+const tabOf = (name) => $(`to${name}`);
+const tally = (name, count, sum) => { sums[name] = sum; tabOf(name).textContent = count ? `${TABS[name][0]}: ${count}` : TABS[name][0]; if (tab === name) $("sum").textContent = sum; };
 const show = (name) => {
-  tab = name; $("reports").hidden = name !== "reports"; $("notes").hidden = name !== "notes";
-  $("toreports").ariaPressed = String(name === "reports"); $("tonotes").ariaPressed = String(name === "notes");
-  $("title").textContent = name === "reports" ? "Reports" : "Messages"; $("about").textContent = ABOUT[name]; $("sum").textContent = sums[name];
+  tab = name;
+  for (const each of Object.keys(TABS)) { $(each).hidden = each !== name; tabOf(each).ariaPressed = String(each === name); }
+  [$("title").textContent, $("about").textContent] = TABS[name]; $("sum").textContent = sums[name];
 };
-$("toreports").onclick = () => show("reports"); $("tonotes").onclick = () => show("notes");
+for (const name of Object.keys(TABS)) tabOf(name).onclick = () => show(name);
 const drawNote = (note) => {
   const li = make("li", "", "report"); const top = make("div", "", "top"); const acts = make("div", "", "acts"); const said = make("p", "", "said"); said.role = "status";
-  top.append(make("h2", TOPICS[note.topic] ?? note.topic)); if (["safety", "law"].includes(note.topic)) top.append(make("span", "Look at this first", "tag"));
+  top.append(make("h2", note.brand || (TOPICS[note.topic] ?? note.topic))); if (["safety", "law"].includes(note.topic)) top.append(make("span", "Look at this first", "tag"));
   top.append(make("span", new Date(note.at).toLocaleString(undefined, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }), "when"));
   const words = make("p", note.text, "words"); words.dir = "auto";
   if (note.email) { const reply = make("a", `Reply to ${note.email}`); reply.href = `mailto:${encodeURIComponent(note.email).replace("%40", "@")}?subject=${encodeURIComponent("Your message to Psst")}`; acts.append(reply); }
@@ -118,26 +121,27 @@ const drawNote = (note) => {
     if (answer.ok) { void refreshNotes(); return; }
     gone.disabled = false; gone.textContent = "Delete"; said.textContent = answer.error;
   };
-  acts.append(gone); li.dataset.id = note.id; li.append(top, words); if (!note.email) li.append(make("p", "They didn't leave an email, so you can't reply.", "key")); li.append(acts, said); return li;
+  if (note.link) { const site = make("p", "Website: ", "key"); const out = make("a", note.link); out.href = note.link; out.target = "_blank"; out.rel = "noopener noreferrer"; site.append(out); li.append(site); }
+  acts.append(gone); li.dataset.id = note.id; li.prepend(top); li.append(words); if (!note.email) li.append(make("p", "They didn't leave an email, so you can't reply.", "key")); li.append(acts, said); return li;
+};
+// A message that is already there stays as it is, so nothing jumps while you read.
+const drawNotes = (name, notes, none) => {
+  const list = $(name); const had = new Map([...list.children].map((li) => [li.dataset.id, li])); const ids = new Set(notes.map(({ id }) => id));
+  for (const [id, li] of had) if (!ids.has(id)) li.remove();
+  notes.forEach((note, i) => { const li = had.get(note.id) ?? drawNote(note); if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null); });
+  if (!notes.length) list.append(make("li", none, "empty"));
+  tally(name, notes.length, notes.length ? `${notes.length} message${notes.length === 1 ? "" : "s"}.` : "");
 };
 const refreshNotes = async () => {
   const answer = await call("notes"); if ($("inside").hidden) return;
-  if (answer.ok) {
-    const { count, notes } = answer; const had = new Map([...$("notes").children].map((li) => [li.dataset.id, li]));
-    sums.notes = count ? `${count} message${count === 1 ? "" : "s"}${count > notes.length ? `, showing ${notes.length}` : ""}.` : ""; $("tonotes").textContent = count ? `Messages (${count})` : "Messages";
-    // A message that is already there stays as it is, so nothing jumps while you read.
-    const ids = new Set(notes.map(({ id }) => id)); for (const [id, li] of had) if (!ids.has(id)) li.remove();
-    notes.forEach((note, i) => { const li = had.get(note.id) ?? drawNote(note); if ($("notes").children[i] !== li) $("notes").insertBefore(li, $("notes").children[i] ?? null); });
-    if (!notes.length) $("notes").append(make("li", "Nobody has written yet.", "empty"));
-  } else sums.notes = answer.error;
-  if (tab === "notes") $("sum").textContent = sums.notes;
+  if (!answer.ok) { for (const name of ["notes", "sponsors"]) { sums[name] = answer.error; if (tab === name) $("sum").textContent = answer.error; } return; }
+  drawNotes("notes", answer.notes, "Nobody has written yet."); drawNotes("sponsors", answer.sponsors, "No sponsors have written yet.");
 };
 const refresh = async () => {
   const answer = await call("review"); if ($("inside").hidden && !answer.ok) return;
   if (!answer.ok) { sums.reports = answer.error; if (tab === "reports") $("sum").textContent = answer.error; return; }
   const { count, reports, here, total } = answer;
-  $("toreports").textContent = count ? `Reports (${count})` : "Reports";
-  sums.reports = `${count ? `${count} report${count === 1 ? "" : "s"} to look at` : "Nothing to look at"}. ${here} here now, ${total.toLocaleString()} joined.`; if (tab === "reports") $("sum").textContent = sums.reports;
+  tally("reports", count, `${count ? `${count} report${count === 1 ? "" : "s"} to look at` : "Nothing to look at"}. ${here} here now, ${total.toLocaleString()} joined.`);
   // What is already on the page stays as it is, so an opened photo doesn't close by itself.
   const ids = new Set(reports.map(({ id }) => id));
   for (const [id, li] of shown) if (!ids.has(id) || !li.isConnected) { li.remove(); shown.delete(id); }

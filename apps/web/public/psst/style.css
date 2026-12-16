@@ -182,6 +182,14 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #tip{min-height:2.7em;margin:8px 0 14px;font-size:18px;font-weight:600;line-height:1.35;text-wrap:balance}
 #waitb button{box-shadow:none;border-radius:14px}
 #widen{width:100%;margin-bottom:10px}
+/* what could be changed, after three minutes */
+#offer h3{margin:14px 0 6px;font-size:22px;line-height:1.15;outline:0}#offer p{margin:0 0 14px;font-size:16px;font-weight:600;line-height:1.4;color:#c9d0f5}
+.asking #tip,.paused #clock{display:none}.paused #offer h3{margin-top:0}
+#changes{display:grid;gap:8px}
+#changes button{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;color:var(--ink);text-align:left}
+#changes button:hover{background:#e3e7ff}#changes .now{background:var(--sun)}#changes .now:hover{background:#ffe267}
+#changes small{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;white-space:nowrap}#changes small::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#128a45}
+#keepon{width:100%;margin:8px 0 10px;background:#2b3168;color:#fff}#keepon:hover{background:#3a4180}.paused #keepon{background:#ff9fc0;color:var(--ink)}
 .invite{position:relative;display:flex;align-items:center;justify-content:center;gap:11px;overflow:hidden;background:#ff9fc0;color:var(--ink);transition:background .25s,transform .12s,box-shadow .12s}
 .invite:hover{background:#ffb1cc}
 .invite.sent{background:#8fe0a8}
@@ -584,3 +592,4 @@ dialog p{margin-bottom:18px}
 #say :is([type=submit],#recgo){display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 17px 6px 20px}
 #say :is([type=submit],#recgo) svg{width:20px;height:20px;flex:none;fill:currentColor}
 @media(max-width:560px){#say :is([type=submit],#recgo){width:46px;min-height:46px;padding:0;border-radius:50%}#say :is([type=submit],#recgo) span{display:none}#say :is([type=submit],#recgo) svg{width:22px;height:22px;translate:1px 0}}
+@media(max-width:400px){#foot nav{justify-content:space-between;gap:0 4px}#foot nav a{font-size:13px;letter-spacing:-.01em;margin:0;padding-inline:2px}}

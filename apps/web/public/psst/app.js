@@ -7,7 +7,6 @@ import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
 import { COFFEE, JOIN, SPONSORS } from "./support.js";
 import { APPS, logo, profile, username } from "./socials.js";
-import { drawSky, partOf } from "./sky.js";
 import { catchIt, THINGS, throwAt } from "./throw.js";
 
 const $ = (id) => document.getElementById(id);
@@ -217,11 +216,10 @@ dots.innerHTML = '<span class="sr"></span><i></i><i></i><i></i>';
 let resting;
 // The line under their name.
 // How long this chat has been going, next to their country.
-const age = document.createElement("span"); let aging; let skyAt;
+const age = document.createElement("span"); let aging;
 const showAge = () => {
   if (!chat || chat.over) { clearInterval(aging); return; }
   const seconds = Math.max(0, Math.floor((Date.now() - chat.since) / 1000));
-  const minute = Math.floor(Date.now() / 60_000); if (minute !== skyAt) { skyAt = minute; drawSky($("sky2"), chat.country, country(chat.country)); }
   age.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 const status = () => {
@@ -340,7 +338,7 @@ const openChat = async (data, fresh) => {
   const searching = screen === "wait";
   const known = data.friend && friends.find((friend) => friend.key === data.friend);
   chat = { ...data, them: known?.name ?? data.them, you: known?.you ?? data.you, over: false, away: !data.here, since: Date.now() - (data.age || 0) };
-  clearInterval(aging); aging = setInterval(showAge, 1000); skyAt = 0; showAge();
+  clearInterval(aging); aging = setInterval(showAge, 1000); showAge();
   const now = chat;
   hideKnock(); document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   $("name").textContent = chat.them;
@@ -415,12 +413,9 @@ const dealIdeas = (first = []) => {
   }));
   $("ideas").scrollLeft = 0; drawArrows();
 };
-// The first starter knows what time it is where they are.
-const SKY = { night: "It's late where you are. Can't sleep?", dawn: "Good morning over there! Coffee or tea?", day: "What's the sky like where you are?", dusk: "How was your day over there?" };
 const drawIdeas = () => {
-  const hour = drawSky($("sky2"), chat.country, country(chat.country));
   left = []; gone = new Set(chat.said.map(({ text }) => text));
-  dealIdeas(chat.said.length ? [] : [...(hour === null ? [] : [SKY[partOf(hour)]]), ...shuffled(TAPS.hello)].slice(0, 2));
+  dealIdeas(chat.said.length ? [] : shuffled(TAPS.hello).slice(0, 2));
 };
 const slide = (way) => $("ideas").scrollBy({ left: way * $("ideas").clientWidth * 0.8, behavior: calm.matches ? "auto" : "smooth" });
 $("prev").onclick = () => slide(-1);
@@ -454,7 +449,7 @@ const closeChat = (why, more) => {
   if (!chat || chat.over) return;
   shut(); chat.over = true; chat.away = false; status(); stopRecording(); if (choosing) $("big").close();
   drop(); showMenu(false); showGames(false); showFavs(false); showThings(false); hideStage();
-  for (const id of ["top", "say", "starters", "sky2"]) $(id).hidden = true;
+  for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
   $("endh").textContent = why; $("endp").textContent = more ?? (minutes ? `You two talked for ${minutes} minute${minutes === 1 ? "" : "s"}.` : "That was a quick one.");

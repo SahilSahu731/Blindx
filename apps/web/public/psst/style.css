@@ -326,28 +326,6 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 .thrown.big{left:-70px;top:-70px;width:140px;height:140px;font-size:118px}
 .thrown.splat{left:-140px;top:-140px;width:280px;height:280px;background:radial-gradient(circle 9px at 112px 104px,#ff9c84 97%,#0000),radial-gradient(circle 5px at 150px 172px,#ffd9a0 97%,#0000),radial-gradient(circle 4px at 118px 160px,#ffd9a0 97%,#0000),radial-gradient(circle 4px at 168px 130px,#ffd9a0 97%,#0000),radial-gradient(circle 62px at 140px 140px,#e2352b 97%,#0000),radial-gradient(circle 38px at 96px 118px,#e2352b 97%,#0000),radial-gradient(circle 40px at 184px 120px,#e2352b 97%,#0000),radial-gradient(circle 36px at 118px 186px,#e2352b 97%,#0000),radial-gradient(circle 38px at 172px 180px,#e2352b 97%,#0000),radial-gradient(circle 34px at 140px 92px,#e2352b 97%,#0000),radial-gradient(circle 13px at 46px 82px,#e2352b 97%,#0000),radial-gradient(circle 16px at 62px 202px,#e2352b 97%,#0000),radial-gradient(circle 11px at 232px 76px,#e2352b 97%,#0000),radial-gradient(circle 15px at 244px 170px,#e2352b 97%,#0000),radial-gradient(circle 12px at 150px 30px,#e2352b 97%,#0000),radial-gradient(circle 10px at 196px 246px,#e2352b 97%,#0000),radial-gradient(circle 8px at 24px 146px,#e2352b 97%,#0000),radial-gradient(circle 12px at 108px 252px,#e2352b 97%,#0000)}
 .bit{z-index:61}
-#sky2{flex:none;display:flex;height:66px;border-radius:20px;overflow:clip;color:#fff}
-#sky2[hidden],body:has(#stage:not([hidden])) #sky2{display:none}
-.half{position:relative;flex:1 1 0;min-width:0;overflow:clip}
-.half p{position:relative;display:grid;align-content:center;gap:2px;height:100%;margin:0;padding:0 16px;line-height:1.15;text-align:left}
-.half span{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.half b{font-size:21px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.half+.half p{text-align:right}
-.night{background:linear-gradient(#0e1339,#272f80)}.dawn{background:linear-gradient(#5b4bb0,#c04f7c)}.day{background:linear-gradient(#1561b0,#2776c8)}.dusk{background:linear-gradient(#52379a,#bd446b)}
-.air,.air i{position:absolute}.air{inset:0}
-/* The sky keeps to the side away from the words. */
-.half .air{left:44%}.half+.half .air{left:0;right:44%}.half:only-child .air{left:40%}
-.sun,.moon{width:24px;height:24px;margin:-12px 0 0 -4px;border-radius:50%;background:#ffd43b;box-shadow:0 0 0 6px #ffd43b40,0 0 22px 8px #ffd43b55}
-.moon{background:#fff3cf;background-image:radial-gradient(circle at 34% 36%,#e0cfa0 0 3px,#0000 3.500px),radial-gradient(circle at 66% 62%,#e0cfa0 0 4px,#0000 4.500px);box-shadow:0 0 18px 4px #fff3cf55}
-.star{width:3px;height:3px;border-radius:50%;background:#fff;animation:starlight 2.8s ease-in-out infinite}
-.cloud{left:8%;top:62%;width:34px;height:11px;border-radius:9px;background:#ffffffb0;box-shadow:9px -6px 0 -1px #ffffffb0;animation:drift 14s ease-in-out infinite alternate}
-.cloud.two{left:58%;top:30%;scale:.7;opacity:.75;animation-duration:19s}
-.half+.half .cloud.two{left:40%}
-@keyframes starlight{50%{opacity:.25}}
-@keyframes drift{to{translate:14px 0}}
-@media(max-height:620px){#sky2{display:none}}
-@media(max-width:560px){#sky2{height:56px;border-radius:17px}.half p{padding:0 12px}.half b{font-size:18px}}
-@media(prefers-reduced-motion:reduce){.star,.cloud{animation:none}}
 #games{position:absolute;left:12px;top:calc(100% - 2px);z-index:8;display:grid;gap:4px;width:min(360px,calc(100% - 24px));padding:10px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 12px 40px #0c134b8c;transform-origin:190px 0}
 #games button{display:flex;align-items:center;gap:13px;padding:9px;border-radius:14px;background:none;box-shadow:none;font-size:17px;text-align:left}
 #games button:hover{background:var(--soft);transform:none}

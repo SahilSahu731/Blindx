@@ -245,14 +245,6 @@ live("things can be thrown, but only known ones and not too many", async () => {
   assert.equal(last.code, "SLOW");
 });
 
-test("every country has a clock, and a big one names the city it belongs to", async () => {
-  const { clockOf, partOf } = await import("../../../public/psst/sky.js"); const { COUNTRIES } = await import("../../../public/psst/countries.js");
-  for (const code of Object.keys(COUNTRIES)) assert.ok(clockOf(code), code);
-  assert.deepEqual(clockOf("IN").city, ""); assert.deepEqual(clockOf("US"), { zone: "America/New_York", city: "New York" });
-  assert.equal(clockOf(null), null);
-  assert.deepEqual([2, 6, 12, 18, 23].map(partOf), ["night", "dawn", "day", "dusk", "night"]);
-});
-
 live("strangers can't send photos until they both keep in touch", async () => {
   const [a, b] = await pair();
   assert.equal((await share(a, JPEG, PHOTO)).code, "LOCKED");

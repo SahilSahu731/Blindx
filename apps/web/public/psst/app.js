@@ -1144,7 +1144,7 @@ document.addEventListener("keydown", (event) => {
   const { key, target } = event; const shortcut = (event.ctrlKey || event.metaKey || event.altKey) && !event.getModifierState("AltGraph");
   const pasting = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && key.toLowerCase() === "v";
   if (event.defaultPrevented || event.isComposing || (shortcut ? !pasting : key.length !== 1 || key === " ")) return;
-  if (!chat || chat.over || $("chat").hidden || !$("rec").hidden || !$("menu").hidden || !$("met").hidden || !$("reveal").hidden || document.querySelector("dialog[open]")) return;
+  if (!chat || chat.over || $("chat").hidden || !$("rec").hidden || !$("menu").hidden || !$("reveal").hidden || document.querySelector("dialog[open]")) return;
   if (target.closest?.("input,textarea,select,[contenteditable]")) return;
   $("text").focus();
 });

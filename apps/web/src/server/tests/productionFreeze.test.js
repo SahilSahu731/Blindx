@@ -39,8 +39,13 @@ test("explicit approval flag enables writes", () => {
   assert.equal(invoke({ method: "POST", path: "/appointments", allowWrites: true }).nextCalled, true);
 });
 
-test("production freeze lets the Psst admin page sign in and out, and nothing more", () => {
+test("production freeze lets the Psst admin page sign in and handle one report, and nothing more", () => {
   assert.equal(invoke({ method: "POST", path: "/psst/door" }).nextCalled, true);
   assert.equal(invoke({ method: "POST", path: "/psst/door/close" }).nextCalled, true);
-  assert.equal(invoke({ method: "POST", path: "/psst/review/1" }).nextCalled, false);
+  const report = "/psst/review/65f0c0ffee65f0c0ffee65f0";
+  assert.equal(invoke({ method: "POST", path: report }).nextCalled, true);
+  assert.equal(invoke({ method: "DELETE", path: report }).nextCalled, false);
+  for (const path of ["/psst/review", "/psst/review/1", `${report}/more`, `/pile/review/65f0c0ffee65f0c0ffee65f0`, `/appointments${report}`]) {
+    assert.equal(invoke({ method: "POST", path }).nextCalled, false, path);
+  }
 });

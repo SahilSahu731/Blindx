@@ -82,7 +82,7 @@ Before putting it online:
 - Set `NEXT_PUBLIC_PSST_CONTACT` to a public email address for the legal pages.
 - Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server (1 if unset). Wrong, and everyone looks like one address:
   the limits and blocks would then hit everybody.
-- While `ALLOW_PRODUCTION_WRITES` is not `true`, the admin page can sign in and show reports, but not block, keep or delete.
+- `ALLOW_PRODUCTION_WRITES` can stay `false`: the admin page and its Block, Keep and Delete buttons are let through, and Curevo stays locked.
 - Optional: `PSST_FILES_MB` (200) is how much memory photos and voice messages may use.
 
 ## You too? (anonymous thought pile)

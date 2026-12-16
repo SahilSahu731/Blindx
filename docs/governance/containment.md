@@ -2,7 +2,7 @@
 
 ## Feature freeze
 
-Only trust, safety, privacy, security, accessibility, and reliability remediation in M0-M4 is permitted until every release gate is signed. In production, all mutating API requests are denied by default with `PRODUCTION_REVIEW_ONLY`. The only exceptions are sign-in and sign-out; creation of a new Google account is separately blocked. Enabling writes requires `ALLOW_PRODUCTION_WRITES=true` and completed release approval. Search indexing is disabled unless `NEXT_PUBLIC_ALLOW_INDEXING=true`.
+Only trust, safety, privacy, security, accessibility, and reliability remediation in M0-M4 is permitted until every release gate is signed. In production, all mutating API requests are denied by default with `PRODUCTION_REVIEW_ONLY`. The only exceptions are sign-in and sign-out, and the owner blocking, keeping or deleting a Psst report at `/psst/admin`, which holds no patient data; creation of a new Google account is separately blocked. Enabling writes requires `ALLOW_PRODUCTION_WRITES=true` and completed release approval. Search indexing is disabled unless `NEXT_PUBLIC_ALLOW_INDEXING=true`.
 
 The wellness calculators are also disabled unless `NEXT_PUBLIC_ENABLE_WELLNESS_TOOLS=true`. That flag requires clinical-safety approval; the repository deployment configuration explicitly sets it to `false`.
 

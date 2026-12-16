@@ -8,11 +8,17 @@ const REVIEW_ONLY_AUTH_PATHS = new Set([
   "/psst/door/close",
 ]);
 
+// Block, keep or delete one Psst report. The report ids are 24 hex characters, and the key
+// still guards the route. Psst holds no patient data, and bad reports can't wait for approval.
+const PSST_REPORT = /^\/psst\/review\/[a-f\d]{24}$/i;
+
 export const enforceProductionFreeze = (req, res, next) => {
   const frozen = process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_WRITES !== "true";
   const isReadOnlyAuthAction = req.baseUrl === "/api" && REVIEW_ONLY_AUTH_PATHS.has(req.path);
 
-  if (frozen && MUTATING_METHODS.has(req.method) && !isReadOnlyAuthAction) {
+  const isPsstReport = req.baseUrl === "/api" && req.method === "POST" && PSST_REPORT.test(req.path);
+
+  if (frozen && MUTATING_METHODS.has(req.method) && !isReadOnlyAuthAction && !isPsstReport) {
     res.set("Retry-After", "86400");
     return res.status(503).json({
       success: false,

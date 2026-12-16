@@ -42,7 +42,7 @@ gender and the other choices are never sent. If both choose "Keep in touch" they
 can knock when both are online.
 
 Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
-Truth or dare and Draw together. Favs sends "What's your fav …?" as a normal message. Throw
+Truth or dare and Draw together. Two skies show the time where each person is, worked out on the device from the country (`public/psst/sky.js`); nothing more is sent. Favs sends "What's your fav …?" as a normal message. Throw
 (`public/psst/throw.js`) sends one of eight things flying at the other person's screen; throws are never saved or part of a report.
 
 The page is `src/app/psst/page.html`, served by `route.ts` beside it, which fills in the site address

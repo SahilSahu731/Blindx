@@ -4,6 +4,7 @@ import { ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
 
 import { COUNTRIES } from "../../../public/psst/countries.js";
+import { THINGS } from "../../../public/psst/throw.js";
 import { REACTIONS } from "../../../public/psst/reactions.js";
 import { APPS, username } from "../../../public/psst/socials.js";
 import { normalize, saysMinor, scan } from "../pile/safety.js";
@@ -57,6 +58,7 @@ const SHAPES = {
   dare: z.object({ kind: z.enum(["truth", "dare"]) }).strict(),
   cheer: z.object({ emoji: z.enum(REACTIONS) }).strict(),
   stroke: z.object({ line: z.number().int().min(0).max(10_000), points: z.array(z.number().int().min(0).max(1000)).min(2).max(400).refine((list) => list.length % 2 === 0) }).strict(),
+  toss: z.object({ thing: z.enum(Object.keys(THINGS)) }).strict(),
   report: z.object({ reason: z.enum(REASONS) }).strict(),
   friends: z.object({ keys: z.array(key).max(100) }).strict(),
   friend: z.object({ key }).strict(),
@@ -325,6 +327,11 @@ const ACTIONS = {
     chat.swap = null;
     send(other(person), "unswap");
   },
+  toss(person, { thing }) {
+    if (!person.chat) throw new Refusal("GONE");
+    if (tooMany(person, "toss", 6, 10_000)) throw new Refusal("SLOW");
+    send(other(person), "tossed", { thing });
+  },
   typing(person) { if (person.chat && !tooMany(person, "typing", 10, 10_000)) send(other(person), "typing"); },
   leave(person) { end(person); },
   play(person, { type }) {
@@ -407,7 +414,7 @@ const ACTIONS = {
     if (from.size >= REPORTS_TO_BLOCK) block(them.mark);
   },
 };
-const SHAPE = { share: "share", fetch: "fetch", play: "play", choose: "choose", dare: "dare", cheer: "cheer", stroke: "stroke", find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
+const SHAPE = { toss: "toss", share: "share", fetch: "fetch", play: "play", choose: "choose", dare: "dare", cheer: "cheer", stroke: "stroke", find: "find", say: "say", react: "react", swap: "swap", swapback: "swapback", report: "report", friends: "friends", unfriend: "friend", knock: "friend", answer: "answer" };
 
 export function openPsst(io) {
   const room = io.of("/psst");

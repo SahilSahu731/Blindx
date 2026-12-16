@@ -7,6 +7,7 @@ import { TAPS } from "./questions.js";
 import { REACTIONS } from "./reactions.js";
 import { COFFEE, JOIN, SPONSORS } from "./support.js";
 import { APPS, logo, profile, username } from "./socials.js";
+import { catchIt, THINGS, throwAt } from "./throw.js";
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -346,7 +347,7 @@ const openChat = async (data, fresh) => {
   hush(); hideMarks(); $("log").replaceChildren(); $("text").value = ""; showEmojis(false); drawIdeas();
   if (fresh) forgetFiles(); else quietVoice();
   data.said.forEach(slip);
-  chat.game = null; hideStage(); drawGame(data.game, fresh);
+  chat.game = null; hideStage(); drawGame(data.game, fresh); showThings(false);
   if (data.swapped) drawSwapped(data.swapped);
   if (data.swap) drawSwap();
   for (const id of ["top", "note", "say", "starters"]) $(id).hidden = false;
@@ -447,7 +448,7 @@ const closeChat = (why, more) => {
   hush(); hideMarks();
   if (!chat || chat.over) return;
   shut(); chat.over = true; chat.away = false; status(); stopRecording(); if (choosing) $("big").close();
-  drop(); showMenu(false); showGames(false); showFavs(false); hideStage();
+  drop(); showMenu(false); showGames(false); showFavs(false); showThings(false); hideStage();
   for (const id of ["top", "say", "starters"]) $(id).hidden = true;
   const minutes = Math.floor((Date.now() - chat.since) / 60_000);
   $("endface").innerHTML = $("face").innerHTML;
@@ -524,6 +525,7 @@ const pop = (menu, button, open) => {
 const showGames = (open) => pop($("games"), $("play"), open);
 $("play").onclick = () => {
   if (!chat || chat.over) return;
+  showThings(false);
   if (chat.game && !chat.game.done) { note("Finish this game first, or stop it.", 4000); return; }
   showMenu(false); showFavs(false); showGames($("games").hidden);
 };
@@ -534,9 +536,18 @@ $("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => 
   const tile = document.createElement("i"); tile.textContent = icon; tile.ariaHidden = "true";
   button.append(tile, text); button.onclick = () => play(type); return button;
 }));
+/* ---------- throwing things ---------- */
+const showThings = (open) => pop($("things"), $("toss"), open);
+$("toss").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showFavs(false); showThings($("things").hidden); };
+$("things").append(...Object.entries(THINGS).map(([thing, [icon, name]]) => {
+  const button = make("button"); const tile = make("i", icon); tile.ariaHidden = "true"; button.append(tile, name);
+  // The shelf stays open, so you can throw a few.
+  button.onclick = async () => { if (!await doing("toss", { thing }) || !chat || chat.over) return; note(`You threw a ${name.toLowerCase()} at ${chat.them}.`, 3000); if (!calm.matches) throwAt(thing, button, $("face"), burst); };
+  return button;
+}));
 /* ---------- favs: one tap asks for their favourite ---------- */
 const showFavs = (open) => pop($("favs"), $("fav"), open);
-$("fav").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showFavs($("favs").hidden); };
+$("fav").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showThings(false); showFavs($("favs").hidden); };
 const askFav = (thing) => { if (!chat || chat.over) return; showFavs(false); send(`What's your fav ${thing}?`); };
 $("favlist").append(...FAVS.map(([icon, name]) => {
   const button = document.createElement("button"); button.type = "button";
@@ -753,10 +764,10 @@ $("askany").onclick = () => askFor([]);
 $("social").onclick = () => {
   if (!chat || chat.over) return;
   if (chat.swap) { $("log").scrollTop = $("log").scrollHeight; note(chat.swap.mine ? `${chat.them} hasn't answered yet.` : `Answer ${chat.them} first.`, 4000); return; }
-  showGames(false); showFavs(false); showMenu($("menu").hidden);
+  showGames(false); showFavs(false); showThings(false); showMenu($("menu").hidden);
 };
-document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); if (!$("games").hidden && !event.target.closest("#games,#play")) showGames(false); if (!$("favs").hidden && !event.target.closest("#favs,#fav")) showFavs(false); });
-$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } if (event.key === "Escape" && !$("games").hidden) { showGames(false); $("play").focus(); } if (event.key === "Escape" && !$("favs").hidden) { showFavs(false); $("fav").focus(); } };
+document.addEventListener("pointerdown", (event) => { if (!$("menu").hidden && !event.target.closest("#menu,#social")) showMenu(false); if (!$("games").hidden && !event.target.closest("#games,#play")) showGames(false); if (!$("favs").hidden && !event.target.closest("#favs,#fav")) showFavs(false); if (!$("things").hidden && !event.target.closest("#things,#toss")) showThings(false); });
+$("card").onkeydown = (event) => { if (event.key === "Escape" && !$("menu").hidden) { showMenu(false); $("social").focus(); } if (event.key === "Escape" && !$("games").hidden) { showGames(false); $("play").focus(); } if (event.key === "Escape" && !$("favs").hidden) { showFavs(false); $("fav").focus(); } if (event.key === "Escape" && !$("things").hidden) { showThings(false); $("toss").focus(); } };
 const drawSwapped = ({ theirs, yours }) => {
   const rows = Object.entries(theirs).map(([app, name], i) => {
     const row = make("div", "", "handle"); row.innerHTML = logo(app);
@@ -891,6 +902,11 @@ socket.on("swap", (data) => {
 socket.on("unswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} took the question back.`, 4000); } });
 socket.on("noswap", () => { if (chat && !chat.over) { drop(); note(`${chat.them} would rather not right now.`, 5000); } });
 socket.on("swapped", (data) => { if (chat && !chat.over) { chat.swap = null; drawSwapped(data); ping(`(!) ${chat.them} gave you their social`); } });
+socket.on("tossed", ({ thing }) => {
+  if (!chat || chat.over || !Object.hasOwn(THINGS, thing)) return;
+  note(`${chat.them} threw a ${THINGS[thing][1].toLowerCase()} at you!`, 4000); ping(`(!) ${chat.them} threw something at you`);
+  if (!calm.matches && !document.hidden) catchIt(thing, $("chat"), burst);
+});
 socket.on("typing", () => { if (!chat || chat.over) return; showDots(); });
 socket.on("reacted", ({ n, emoji }) => { const li = $("log").querySelector(`[data-n="${n}"]`); if (li && chat && !chat.over) drawMarks(li, { theirs: emoji }); });
 socket.on("said", (data) => { if (!chat || chat.over) return; hush(); note(""); slip({ ...data, mine: false }); swapIdea(data.text); ping(`(!) ${chat.them} ${data.media ? `sent a ${data.media.kind === "photo" ? "photo" : "voice message"}` : "wrote back"}`); });

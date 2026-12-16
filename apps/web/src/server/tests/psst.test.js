@@ -236,6 +236,15 @@ const PHOTO = { kind: "photo", size: [640, 480] };
 
 const keepBoth = async (a, b) => { await a.ask("keep"); await b.ask("keep"); await a.on("friends"); await b.on("friends"); };
 
+live("things can be thrown, but only known ones and not too many", async () => {
+  const [a, b] = await pair();
+  assert.ok((await a.ask("toss", { thing: "rose" })).ok);
+  assert.deepEqual(await b.on("tossed"), { thing: "rose" });
+  assert.equal((await a.ask("toss", { thing: "<img>" })).code, "INVALID");
+  let last; for (let i = 0; i < 7; i += 1) last = await a.ask("toss", { thing: "tomato" });
+  assert.equal(last.code, "SLOW");
+});
+
 live("strangers can't send photos until they both keep in touch", async () => {
   const [a, b] = await pair();
   assert.equal((await share(a, JPEG, PHOTO)).code, "LOCKED");

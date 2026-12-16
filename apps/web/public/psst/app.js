@@ -297,7 +297,7 @@ const meet = (now, known) => {
     $("met").classList.toggle("seen", Boolean(known)); $("met").hidden = false;
     await rest(calm.matches ? 0 : 560);
     if (!still()) return;
-    if (known || !chat.country) say(`${chat.them} is back!`); else say(date ? "It's a date!" : "It's a match!", "They're from", ...land());
+    if (known || !chat.country) say(`${chat.them} is back!`); else say(date ? "It's a date!" : "Here they are!", "They're from", ...land());
     const box = $("spark").getBoundingClientRect();
     burst(box.left + box.width / 2, box.top + box.height / 2, date ? ["💖", "✨", "💘", "💛", "💕", "🌸"] : ["🎉", "✨", "💚", "🌟", "💛", "🎈"], 30, Math.min(330, innerWidth * 0.5));
     try { navigator.vibrate?.([30, 50, 60]); } catch { /* not on this phone */ }
@@ -306,7 +306,7 @@ const meet = (now, known) => {
   $("wait").addEventListener("pointerdown", skip);
   return scene().finally(() => $("wait").removeEventListener("pointerdown", skip));
 };
-// You both pressed Keep in touch: the blindfolds come off. A tap, Escape or the end of the chat closes it.
+// You both pressed Match: the blindfolds come off. A tap, Escape or the end of the chat closes it.
 let shut = () => {};
 const unmask = async () => {
   const now = chat; const box = $("reveal"); let open = true; let skip;
@@ -315,7 +315,7 @@ const unmask = async () => {
   shut = () => { open = false; skip(); };
   const escape = (event) => { if (event.key === "Escape") shut(); };
   $("revyou").innerHTML = person(seedOf(chat.you)); $("revthem").innerHTML = person(seedOf(chat.them)); $("revthemn").textContent = chat.them;
-  $("revealh").textContent = "You both said yes"; $("revealp").textContent = "Blindfolds off in three, two, one…"; $("revspark").textContent = now.mode === "date" ? "💞" : "🤝";
+  $("revealh").textContent = "It's a match!"; $("revealp").textContent = "Blindfolds off in three, two, one…"; $("revspark").textContent = now.mode === "date" ? "💞" : "🤝";
   box.className = ""; box.hidden = false;
   box.addEventListener("pointerdown", shut); addEventListener("keydown", escape);
   await rest(calm.matches ? 600 : 1250);
@@ -428,11 +428,11 @@ $("ideas").onscroll = drawArrows; addEventListener("resize", drawArrows);
 const HEART = '<svg class="full" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 15 3.500 9a4.600 4.600 0 0 1 8.500-2.500A4.600 4.600 0 0 1 20.500 9c0 6-8.500 11-8.500 11Z"/></svg>';
 const HANDS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l2 2a1 1 0 1 0 3-3"/><path d="M14 14l2.500 2.500a1 1 0 1 0 3-3l-3.880-3.880a3 3 0 0 0-4.240 0l-.880.880a1 1 0 1 1-3-3l2.810-2.810a5.790 5.790 0 0 1 7.060-.870l.470.280a2 2 0 0 0 1.420.250L21 4"/><path d="M21 3l1 11h-2M3 3L2 14l6.500 6.500a1 1 0 1 0 3-3M3 4h8"/></svg>';
 const drawKeep = () => {
-  $("photo").classList.toggle("locked", !chat.friend); $("photo").ariaLabel = chat.friend ? "Send a photo" : "Photos are locked until you both press Keep in touch"; $("photo").dataset.tip = chat.friend ? "Photo" : "Photos unlock when you both keep in touch";
+  $("photo").classList.toggle("locked", !chat.friend); $("photo").ariaLabel = chat.friend ? "Send a photo" : "Photos are locked until you both press Match"; $("photo").dataset.tip = chat.friend ? "Photo" : "Photos unlock when you match";
   $("keep").hidden = Boolean(chat.friend) || chat.over;
   $("keep").disabled = chat.kept;
-  $("keep").innerHTML = chat.mode === "date" ? HEART : HANDS;
-  $("keep").dataset.tip = $("keep").ariaLabel = chat.kept ? "Waiting for them" : "Keep in touch";
+  $("keep").innerHTML = `${chat.mode === "date" ? HEART : HANDS}<b>${chat.kept ? "Waiting" : "Match"}</b>`;
+  $("keep").dataset.tip = $("keep").ariaLabel = chat.kept ? "Waiting for them to press Match" : "Match, if you want to keep them";
 };
 // Ending a chat can't be undone, so these two ask once more.
 const sure = (id, act) => {
@@ -480,8 +480,8 @@ const TIPS = [
   "You'll meet as soon as someone fits what you want, and you fit what they want.",
   "They can't see your face, and you can't see theirs.",
   "Don't know what to say? Press Play and let a game start it.",
-  "If you both press Keep in touch, the blindfolds come off.",
-  "If only you press Keep in touch, they're never told.",
+  "If you both press Match, the blindfolds come off.",
+  "If only you press Match, they're never told.",
   "You can open another tab. We'll make a sound when someone comes.",
 ];
 const tip = (n) => {
@@ -946,8 +946,8 @@ socket.on("friends", (data) => {
   save(sessionStorage, "psst.names", { ...load(sessionStorage, "psst.names", {}), [data.key]: { name: data.name, you: data.you } });
   drawFriends();
   if (!chat || chat.over) return;
-  chat.friend = data.key; drawKeep(); ping("(!) They want to keep in touch too");
-  note(`You both chose to keep in touch. ${data.name} is in your friends now, and you can send photos.`, 12_000);
+  chat.friend = data.key; drawKeep(); ping("(!) It's a match!");
+  note(`It's a match! ${data.name} is in your friends now, and you can send photos.`, 12_000);
   void unmask();
 });
 socket.on("friend", (data) => { if (data.here) present.add(data.key); else present.delete(data.key); drawFriends(); });
@@ -1147,7 +1147,7 @@ const choosePhoto = async (file) => {
 };
 const locked = () => {
   if (!chat || chat.friend) return false;
-  note("Photos unlock when you both press Keep in touch.", 5000);
+  note("Photos unlock when you both press Match.", 5000);
   if (!calm.matches) for (const id of ["keep", "photo"]) $(id).animate([{ rotate: "0deg" }, { rotate: "-7deg" }, { rotate: "7deg" }, { rotate: "-4deg" }, { rotate: "0deg" }], { duration: 420 });
   return true;
 };

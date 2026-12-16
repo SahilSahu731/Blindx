@@ -74,7 +74,7 @@ const REFUSED = {
   GONE: "They aren't here any more.",
   OLD: "That message is too old to react to.",
   FILE: "That one couldn't be sent. Try a different one.",
-  LOCKED: "Photos unlock when you both press Keep in touch.",
+  LOCKED: "Photos unlock when you both press Match.",
   FULL: "Too many files are being sent right now. Try again in a minute.",
   EXPIRED: "That one isn't here any more.",
   USERNAME: "Use the username or the link to your profile. WhatsApp needs the full number with country code.",

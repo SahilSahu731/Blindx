@@ -38,7 +38,7 @@ A standalone page at `/psst`. People choose a blind date or a blind friendship, 
 who they want to meet and a country to meet someone from. Their own country comes from their
 device's time zone, never from their address. Two people are paired
 only when each fits what the other asked for. They see a made-up name and the other's country;
-gender and the other choices are never sent. If both choose "Keep in touch" they become friends: each browser saves a shared random key, and they
+gender and the other choices are never sent. If both press "Match" they become friends: each browser saves a shared random key, and they
 can knock when both are online.
 
 Play holds three games (`src/server/psst/games.js`, content in `public/psst/games.js`): Same or not,
@@ -52,7 +52,7 @@ Coffee link and the sponsors are in `public/psst/support.js`.
 Photos and voice messages (`src/server/psst/media.js`, `public/psst/media.js`) travel in pieces under the
 socket's size limit and stay in memory, the newest eight per chat. The page redraws photos smaller, which
 drops their location, and they stay blurred until tapped. Recording needs https (or localhost).
-Photos are locked until both people press Keep in touch, and the server refuses them before that. Nothing checks what a photo
+Photos are locked until both people press Match, and the server refuses them before that. Nothing checks what a photo
 shows, and voice messages are open from the start.
 
 The header shows who is here now, and the home page how many people have ever searched. The total is one saved number

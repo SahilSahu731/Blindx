@@ -278,9 +278,9 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #bar button[hidden]{display:none}
 #bar button:hover{transform:none;box-shadow:none;background:#4f69f2}
 #bar button:active{scale:.94;transform:none}
-#bar #keep{background:var(--sun);color:var(--ink)}
-#bar #keep:hover:enabled{background:#ffe267}
-#bar #keep:disabled{opacity:.75}
+#card #keep{background:var(--sun);color:var(--ink)}
+#card #keep:hover:enabled{background:#ffe267}
+#card #keep:disabled{opacity:.75}
 #bar #report,#report2{background:#d4213f;color:#fff}
 #bar #report:hover,#report2:hover{background:#e23350}
 #report2{display:flex;align-items:center;gap:7px;min-height:44px;margin-top:14px;padding:0 18px;border-radius:14px;box-shadow:0 3px 12px #10195a4d;font-size:15px}
@@ -292,7 +292,11 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
  [data-tip]::before{content:"";margin-top:5px;border:6px solid #0000;border-top:0;border-bottom-color:#fff;z-index:1}
  [data-tip]:is(:hover,:focus-visible)::before,[data-tip]:is(:hover,:focus-visible)::after{opacity:1;transform:translate(-50%,0)}
 }
-#bar #leave{min-width:74px;background:#fff;color:var(--ink)}
+#card #keep{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 8px auto;padding:5px 17px 5px 13px;border-radius:14px;box-shadow:none;font-size:15px}
+#card #keep[hidden]{display:none}#keep b{font:inherit}
+#keep svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#keep svg.full{fill:currentColor}
+#card #keep:hover:enabled{transform:none;box-shadow:none}#card #keep:active:enabled{scale:.95}
+#bar #leave{background:#fff;color:var(--ink)}
 #bar #leave:hover{background:#e3e7ff}
 #bar button.sure,#bar button.sure:hover{background:#ffdbe2;color:#8c1230}
 #bar #leave.sure{background:#ffdbe2;color:#8c1230}
@@ -559,15 +563,15 @@ dialog p{margin-bottom:18px}
  .panel{margin-top:12px;padding:14px;gap:11px;border-radius:20px}h2{font-size:32px}
  fieldset:not(.mode) legend{float:none;width:100%;margin-bottom:5px}fieldset:not(.mode){gap:6px}fieldset:not(.mode) label{flex:1 0 auto}fieldset span{padding-inline:9px;font-size:15px}.mode span{font-size:17px;padding-inline:4px}
  .duo{height:76px}.duo svg{width:80px;height:108px;margin:-5px -8px 0}.duo .love{width:18px;height:17px;margin-left:-9px}.check{min-height:36px;font-size:15px}.big{min-height:54px}#known{font-size:13px}.line label,#froml{width:48px}
- #bar{flex-wrap:wrap}#title2{flex:1 1 calc(100% - 150px)}#leave{order:1}#keep,#skip,#report{order:2}#bar :is(#keep,#skip,#report){flex:1 1 0;padding:0 8px}#say{gap:8px}#say .go{padding-inline:16px}
+ #bar{gap:6px}#bar :is(#skip,#report,#leave){padding:0 10px}#name{white-space:normal;line-height:1.08;font-size:18px}#say{gap:8px}#say .go{padding-inline:16px}
  #bar{padding:10px}#dot{left:48px}#card{padding:2px 10px 2px 14px}
- #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#play b,#fav b,#toss b,#skip:not(.sure) span{display:none}:is(#play,#fav,#toss){width:44px;padding:5px}body.drawing #starters{display:none}#stage{padding:10px 12px 12px}.tile{padding:10px 6px}.tile i{font-size:32px}#card{gap:10px}
+ #social{width:44px;padding:5px;justify-content:center;margin-left:-4px}#social b,#play b,#fav b,#toss b{display:none}:is(#skip,#leave):not(.sure) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(#play,#fav,#toss){width:44px;padding:5px}body.drawing #starters{display:none}#stage{padding:10px 12px 12px}.tile{padding:10px 6px}.tile i{font-size:32px}#card{gap:10px}
  #waitb{bottom:14px;padding:16px;border-radius:22px}#tip{font-size:16px;margin:6px 0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 /* On a short phone the game needs the room, and the message box has to stay in reach. */
 @media(max-width:560px) and (max-height:700px){body:has(#stage:not([hidden])) :is(#card,#starters,#note:empty){display:none}body:not(.drawing) #stage .key{display:none}body:has(#stage:not([hidden])) #chat{gap:8px;padding-bottom:8px}body:has(#stage:not([hidden])) #log{padding-block:0}}
-@media(max-width:360px){header{gap:7px}h1{font-size:31px;gap:6px}h1 img{flex:none;width:29px}#here.live{padding-inline:11px 12px}#waitp{font-size:15px}#total:not([hidden]){font-size:15px;gap:5px}#total b{font-size:21px}#faces i{width:30px;height:30px}#faces i:nth-child(4){display:none}.acts button{padding-inline:14px;font-size:16px}.invite{gap:8px}#favs{padding:12px}#favlist button{font-size:13px;letter-spacing:-.02em}}
+@media(max-width:360px){#card{gap:8px}#card #keep{justify-content:center;width:44px;padding:5px}#keep b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#face{width:44px;height:44px;margin-right:0}#dot{left:40px;top:42px}#bar #name{font-size:15px}#place span:not(:last-child){display:none}header{gap:7px}h1{font-size:31px;gap:6px}h1 img{flex:none;width:29px}#here.live{padding-inline:11px 12px}#waitp{font-size:15px}#total:not([hidden]){font-size:15px;gap:5px}#total b{font-size:21px}#faces i{width:30px;height:30px}#faces i:nth-child(4){display:none}.acts button{padding-inline:14px;font-size:16px}.invite{gap:8px}#favs{padding:12px}#favlist button{font-size:13px;letter-spacing:-.02em}}
 /* A phone is narrow: photo and voice while the box is empty, Send once there is something to send. */
 @media(max-width:560px){#say:has(#text:placeholder-shown):not(.recording) [type=submit],#text:not(:placeholder-shown)~:is(#photo,#mic){display:none!important}#say #text:not(:placeholder-shown){padding-right:14px}}
 @media(prefers-reduced-motion:reduce){#rec>i{animation:none}}

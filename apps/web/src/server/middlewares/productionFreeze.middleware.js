@@ -8,9 +8,9 @@ const REVIEW_ONLY_AUTH_PATHS = new Set([
   "/psst/door/close",
 ]);
 
-// Block, keep or delete one Psst report. The report ids are 24 hex characters, and the key
+// Block, keep or delete one Psst report. The report ids are UUIDs, and the key
 // still guards the route. Psst holds no patient data, and bad reports can't wait for approval.
-const PSST_REPORT = /^\/psst\/review\/[a-f\d]{24}$/i;
+const PSST_REPORT = /^\/psst\/review\/[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 
 export const enforceProductionFreeze = (req, res, next) => {
   const frozen = process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_WRITES !== "true";

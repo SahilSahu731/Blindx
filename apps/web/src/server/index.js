@@ -25,6 +25,7 @@ import { validateCsrf } from "./middlewares/csrf.middleware.js";
 import { enforceProductionFreeze } from "./middlewares/productionFreeze.middleware.js";
 import pileReviewRoutes from "./pile/review.routes.js";
 import pileRoutes from "./pile/routes.js";
+import { makeContact, notes as psstNotes } from "./psst/contact.routes.js";
 import { store as doorStore } from "./psst/door.model.js";
 import { makeDoor } from "./psst/door.routes.js";
 import psstReviewRoutes from "./psst/review.routes.js";
@@ -112,6 +113,8 @@ export function createApplication({ nextHandler } = {}) {
   const door = makeDoor(doorStore);
   app.use("/api/psst/door", door.routes);
   app.use("/api/psst/review", door.guard, psstReviewRoutes);
+  app.use("/api/psst/notes", door.guard, psstNotes);
+  app.use("/api/psst/contact", makeContact());
   // Anonymous and unrelated to Curevo accounts: these routes never read the session.
   app.use("/api/pile", pileRoutes);
 

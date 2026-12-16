@@ -304,7 +304,7 @@ test("every file the page and its app info point to exists", async () => {
   assert.ok(paths.size > 8);
   for (const path of paths) await access(new URL(/\.\w+$/.test(path) ? `../../../public${path}` : `../../app/psst/legal/${path.split("/").at(-1)}.html`, import.meta.url));
   // Every link between the small print pages leads somewhere too.
-  for (const name of ["rules", "privacy", "terms"]) for (const [, to] of (await read(`src/app/psst/legal/${name}.html`)).matchAll(/href="\/psst\/(\w+)"/g)) await access(new URL(`../../app/psst/legal/${to}.html`, import.meta.url));
+  for (const name of ["rules", "privacy", "terms", "contact"]) for (const [, to] of (await read(`src/app/psst/legal/${name}.html`)).matchAll(/href="\/psst\/(\w+)"/g)) await access(new URL(`../../app/psst/legal/${to}.html`, import.meta.url));
 });
 
 live("the total counts each new person once, and is only a number", async () => {
@@ -398,6 +398,26 @@ test("nothing behind the admin door answers without signing in", async () => {
     assert.deepEqual(await (await fetch(`${base}/review`, { headers: { cookie } })).json(), { secret: true });
     await post("door/close", {}, cookie);
     assert.equal((await fetch(`${base}/review`, { headers: { cookie } })).status, 401);
+  } finally { server.close(); }
+});
+
+test("the contact page saves only what was typed, and says what is wrong", async (t) => {
+  const { default: express } = await import("express"); const { makeContact } = await import("../psst/contact.routes.js"); const { default: PsstNote } = await import("../psst/note.model.js");
+  const saved = []; let count = 0; t.mock.method(PsstNote, "countDocuments", async () => count);
+  t.mock.method(PsstNote, "create", async (data) => { await new PsstNote(data).validate(); saved.push(data); });
+  const app = express(); app.use(express.json()); app.use("/contact", makeContact({ limit: 4 }));
+  const server = createServer(app); await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  const post = (body) => fetch(`http://127.0.0.1:${server.address().port}/contact`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const good = { topic: "idea", text: "  Please add more games.  " };
+  try {
+    for (const bad of [{}, { ...good, topic: "nope" }, { ...good, text: "short" }, { ...good, text: "a".repeat(2001) }, { ...good, email: "nope" }, { ...good, email: { $ne: 1 } }, { ...good, extra: 1 }]) {
+      const answer = await post(bad); assert.equal(answer.status, 400, JSON.stringify(bad).slice(0, 60)); assert.ok((await answer.json()).error);
+    }
+    assert.equal((await post(good)).status, 201); assert.equal((await post({ ...good, email: "a@example.com" })).status, 201);
+    assert.deepEqual(Object.keys(saved[0]).sort(), ["at", "expiresAt", "text", "topic"]); assert.equal(saved[0].text, "Please add more games."); assert.equal(saved[1].email, "a@example.com");
+    assert.equal(saved[0].expiresAt - saved[0].at, 90 * 24 * 60 * 60 * 1000);
+    count = 2000; assert.equal((await post(good)).status, 503); assert.equal((await post({ ...good, topic: "safety" })).status, 201);
+    count = 0; assert.equal((await post(good)).status, 201); assert.equal((await post(good)).status, 429);
   } finally { server.close(); }
 });
 

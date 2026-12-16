@@ -78,12 +78,16 @@ npm run psst:key --workspace @curevo/web
 The rules, privacy policy and terms are in `src/app/psst/legal`, served at `/psst/rules`, `/psst/privacy` and `/psst/terms`. They describe
 what the code does, so change them together, and have a lawyer read them.
 
+`/psst/contact` is a form for anyone (`src/server/psst/contact.routes.js`). It saves the topic, the text and an optional email for 90 days,
+at most 5 an hour per address, and shows them under Messages in `/psst/admin`. A link can pick the topic, such as `/psst/contact#sponsor`.
+
 Before putting it online:
 
-- Set `NEXT_PUBLIC_PSST_CONTACT` to a public email address for the legal pages.
+- Optional: `NEXT_PUBLIC_PSST_CONTACT` is a public email address, shown beside the contact form. `NEXT_PUBLIC_PSST_OFFICER` is the name of
+  the person in charge of complaints, which India asks for. Both are public and are read when the site is built.
 - Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server (1 if unset). Wrong, and everyone looks like one address:
   the limits and blocks would then hit everybody.
-- `ALLOW_PRODUCTION_WRITES` can stay `false`: the admin page and its Block, Keep and Delete buttons are let through, and Curevo stays locked.
+- While `ALLOW_PRODUCTION_WRITES` is `false`, the admin page and its Block, Keep and Delete buttons work, but chats and the contact form are closed.
 - Optional: `PSST_FILES_MB` (200) is how much memory photos and voice messages may use.
 
 ## You too? (anonymous thought pile)

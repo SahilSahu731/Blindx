@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import PsstReport from "../psst/report.model.js";
 import { enforceProductionFreeze } from "../middlewares/productionFreeze.middleware.js";
 
 const invoke = ({ method, path, allowWrites = false }) => {
@@ -42,10 +43,10 @@ test("explicit approval flag enables writes", () => {
 test("production freeze lets the Psst admin page sign in and handle one report, and nothing more", () => {
   assert.equal(invoke({ method: "POST", path: "/psst/door" }).nextCalled, true);
   assert.equal(invoke({ method: "POST", path: "/psst/door/close" }).nextCalled, true);
-  const report = "/psst/review/65f0c0ffee65f0c0ffee65f0";
+  const report = `/psst/review/${new PsstReport({}).id}`; // the kind of id a real report has
   assert.equal(invoke({ method: "POST", path: report }).nextCalled, true);
   assert.equal(invoke({ method: "DELETE", path: report }).nextCalled, false);
-  for (const path of ["/psst/review", "/psst/review/1", `${report}/more`, `/pile/review/65f0c0ffee65f0c0ffee65f0`, `/appointments${report}`]) {
+  for (const path of ["/psst/review", "/psst/review/1", "/psst/review/65f0c0ffee65f0c0ffee65f0", "/psst/contact", `${report}/more`, `/pile/review/0f8fad5b-d9cb-469f-a165-70867728950e`, `/appointments${report}`]) {
     assert.equal(invoke({ method: "POST", path }).nextCalled, false, path);
   }
 });

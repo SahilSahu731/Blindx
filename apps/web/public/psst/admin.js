@@ -1,4 +1,4 @@
-// The owner's page: sign in with the key, then look at what was reported.
+// The owner's page: sign in with the key, then look at what was reported and what people wrote.
 const $ = (id) => document.getElementById(id);
 const make = (tag, text = "", name = "") => { const one = document.createElement(tag); one.textContent = text; one.className = name; return one; };
 const REASONS = { minor: "May be under 18", threat: "Threats", sexual: "Sexual messages", hate: "Hate or bullying", scam: "Scam or spam", other: "Something else" };
@@ -23,7 +23,7 @@ let trying = false;
 const drawDots = () => { const { length } = $("key").value; [...$("dots").children].forEach((dot, i) => { dot.classList.toggle("on", i < length); dot.classList.toggle("at", i === Math.min(length, 5)); }); };
 const showDoor = (why = "") => {
   // Nothing that was reported stays behind on a signed-out page.
-  clearInterval(refreshing); $("reports").replaceChildren(); $("sum").textContent = "";
+  clearInterval(refreshing); $("reports").replaceChildren(); $("notes").replaceChildren(); show("reports"); $("toreports").textContent = "Reports"; $("tonotes").textContent = "Messages"; $("sum").textContent = "";
   $("inside").hidden = $("out").hidden = true; $("door").hidden = false; $("no").textContent = why; $("key").value = ""; drawDots(); $("key").focus();
 };
 const enter = async () => {
@@ -95,11 +95,49 @@ const drawReport = (report) => {
   act("close", "Delete report", "", true);
   li.append(acts, said); return li;
 };
+/* ---------- the messages from the contact page ---------- */
+const TOPICS = { safety: "Someone's safety", law: "Police or legal", privacy: "Privacy", broken: "Something is broken", idea: "An idea", sponsor: "Sponsoring", other: "Something else" };
+const ABOUT = { reports: $("about").textContent, notes: "These came from the contact page. Pressing Reply opens your own email app, so they will see the address you send from. Messages are deleted after 90 days." };
+const sums = { reports: "", notes: "" }; let tab = "reports";
+const show = (name) => {
+  tab = name; $("reports").hidden = name !== "reports"; $("notes").hidden = name !== "notes";
+  $("toreports").ariaPressed = String(name === "reports"); $("tonotes").ariaPressed = String(name === "notes");
+  $("title").textContent = name === "reports" ? "Reports" : "Messages"; $("about").textContent = ABOUT[name]; $("sum").textContent = sums[name];
+};
+$("toreports").onclick = () => show("reports"); $("tonotes").onclick = () => show("notes");
+const drawNote = (note) => {
+  const li = make("li", "", "report"); const top = make("div", "", "top"); const acts = make("div", "", "acts"); const said = make("p", "", "said"); said.role = "status";
+  top.append(make("h2", TOPICS[note.topic] ?? note.topic)); if (["safety", "law"].includes(note.topic)) top.append(make("span", "Look at this first", "tag"));
+  top.append(make("span", new Date(note.at).toLocaleString(undefined, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }), "when"));
+  const words = make("p", note.text, "words"); words.dir = "auto";
+  if (note.email) { const reply = make("a", `Reply to ${note.email}`); reply.href = `mailto:${encodeURIComponent(note.email).replace("%40", "@")}?subject=${encodeURIComponent("Your message to Psst")}`; acts.append(reply); }
+  const gone = make("button", "Delete"); gone.type = "button"; let asked;
+  gone.onclick = async () => {
+    if (!asked) { gone.textContent = "Delete for good?"; asked = setTimeout(() => { asked = 0; gone.textContent = "Delete"; }, 4000); return; }
+    clearTimeout(asked); asked = 0; gone.disabled = true; const answer = await call(`notes/${note.id}/delete`, {});
+    if (answer.ok) { void refreshNotes(); return; }
+    gone.disabled = false; gone.textContent = "Delete"; said.textContent = answer.error;
+  };
+  acts.append(gone); li.dataset.id = note.id; li.append(top, words); if (!note.email) li.append(make("p", "They didn't leave an email, so you can't reply.", "key")); li.append(acts, said); return li;
+};
+const refreshNotes = async () => {
+  const answer = await call("notes"); if ($("inside").hidden) return;
+  if (answer.ok) {
+    const { count, notes } = answer; const had = new Map([...$("notes").children].map((li) => [li.dataset.id, li]));
+    sums.notes = count ? `${count} message${count === 1 ? "" : "s"}${count > notes.length ? `, showing ${notes.length}` : ""}.` : ""; $("tonotes").textContent = count ? `Messages (${count})` : "Messages";
+    // A message that is already there stays as it is, so nothing jumps while you read.
+    const ids = new Set(notes.map(({ id }) => id)); for (const [id, li] of had) if (!ids.has(id)) li.remove();
+    notes.forEach((note, i) => { const li = had.get(note.id) ?? drawNote(note); if ($("notes").children[i] !== li) $("notes").insertBefore(li, $("notes").children[i] ?? null); });
+    if (!notes.length) $("notes").append(make("li", "Nobody has written yet.", "empty"));
+  } else sums.notes = answer.error;
+  if (tab === "notes") $("sum").textContent = sums.notes;
+};
 const refresh = async () => {
   const answer = await call("review"); if ($("inside").hidden && !answer.ok) return;
-  if (!answer.ok) { $("sum").textContent = answer.error; return; }
+  if (!answer.ok) { sums.reports = answer.error; if (tab === "reports") $("sum").textContent = answer.error; return; }
   const { count, reports, here, total } = answer;
-  $("sum").textContent = `${count ? `${count} report${count === 1 ? "" : "s"} to look at` : "Nothing to look at"}. ${here} here now, ${total.toLocaleString()} joined.`;
+  $("toreports").textContent = count ? `Reports (${count})` : "Reports";
+  sums.reports = `${count ? `${count} report${count === 1 ? "" : "s"} to look at` : "Nothing to look at"}. ${here} here now, ${total.toLocaleString()} joined.`; if (tab === "reports") $("sum").textContent = sums.reports;
   // What is already on the page stays as it is, so an opened photo doesn't close by itself.
   const ids = new Set(reports.map(({ id }) => id));
   for (const [id, li] of shown) if (!ids.has(id) || !li.isConnected) { li.remove(); shown.delete(id); }
@@ -109,7 +147,8 @@ const refresh = async () => {
 };
 const showInside = async () => {
   $("door").hidden = true; $("inside").hidden = $("out").hidden = false; $("title").focus();
-  await refresh(); clearInterval(refreshing); refreshing = setInterval(() => { if (!document.hidden) void refresh(); }, 30_000);
+  await Promise.all([refresh(), refreshNotes()]); clearInterval(refreshing); if ($("inside").hidden) return;
+  refreshing = setInterval(() => { if (!document.hidden) { void refresh(); void refreshNotes(); } }, 30_000);
 };
 
 const now = await call("door");

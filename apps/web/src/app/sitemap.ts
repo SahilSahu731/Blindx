@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/psst/rules",
     "/psst/privacy",
     "/psst/terms",
+    "/psst/contact",
     "/about",
     "/blog",
     "/contact",

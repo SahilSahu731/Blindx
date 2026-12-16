@@ -34,3 +34,26 @@ footer{padding:26px 20px 44px;text-align:center}
  tr{display:block;padding:14px 0;border-bottom:2px solid var(--soft)}td,td:first-child{display:block;width:auto;padding:2px 0;border:0}
 }
 @media print{body,main{background:#fff;color:#000}header nav,footer{display:none}}
+/* the contact page */
+[hidden]{display:none!important}
+.urgent{max-width:none;margin:20px 0 28px;padding:16px 20px;border-radius:18px;background:#ffe9ee}
+#note fieldset{min-width:0;margin:0;padding:0;border:0}
+#note legend,.field{display:block;margin:0 0 10px;padding:0;font-size:19px;font-weight:800}
+.field{margin-top:24px}.field i{font-style:normal;font-weight:500;color:#474d7d;font-size:16px}
+.topics{display:flex;flex-wrap:wrap;gap:8px}
+.topics label{position:relative;cursor:pointer}
+.topics input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.topics span{display:grid;place-items:center;min-height:44px;padding:8px 18px;border-radius:99px;background:var(--soft);font-size:16px;font-weight:700}
+.topics label:hover span{background:#d8deff}
+.topics input:checked+span{background:var(--ground);color:#fff}
+.topics input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+#tip{margin:12px 0 0;color:#474d7d}#tip:empty{display:none}
+#words,#email{display:block;width:100%;padding:14px 18px;border:0;border-radius:18px;background:var(--soft);color:var(--ink);font:500 17px/1.5 "Rethink Sans",system-ui,sans-serif}
+#words{min-height:150px;resize:vertical}#email{min-height:52px}
+#words:focus,#email:focus{outline:0;background:#dde3ff}
+.small{margin:8px 0 0;color:#474d7d;font-size:15px}
+#send,#again{min-height:54px;margin-top:22px;padding:12px 30px;border:0;border-radius:16px;background:var(--sun);color:var(--ink);font:800 18px/1.2 "Rethink Sans",system-ui,sans-serif;cursor:pointer}
+#send:hover:enabled,#again:hover{background:#ffe267}#send:disabled{opacity:.6;cursor:default}
+#wrong{margin:14px 0 0;color:#a51335;font-weight:700}#wrong:empty{display:none}
+#sent{padding:26px;border-radius:22px;background:#e2f8e9}#sent h2{margin:0 0 8px;outline:0}#sent p{overflow-wrap:anywhere}#sent #again{margin-top:6px}
+@media(max-width:360px){nav{margin-left:-8px}nav a{padding:6px 9px}}

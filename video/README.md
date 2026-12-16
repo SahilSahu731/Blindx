@@ -13,3 +13,5 @@ To make it again, with Chrome, ffmpeg and Python (numpy) installed, from the mai
 5. `node video/render.mjs wide` and `node video/render.mjs tall`
 
 Words, timing and camera moves are all in `story.js`. `node video/render.mjs wide 12 50.4` draws only those seconds, for a quick look.
+
+The finished videos are not in git (about 50 MB each), so keep your own copy. `cover-wide.jpg` and `cover-tall.jpg` are the cover pictures.

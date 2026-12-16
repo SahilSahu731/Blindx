@@ -27,3 +27,6 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 .vercel/
+
+# finished videos are too big for git; see video/README.md
+video/*.mp4

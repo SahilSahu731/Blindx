@@ -63,5 +63,12 @@ export const build = (log, tall) => {
   const sounds = [];
   for (const [name, stamp] of log.marks) { const t = when(stamp); if (t === null) continue; if (name.startsWith("key")) sounds.push([t, "key"]); if (name.startsWith("tap")) sounds.push([t + 0.13, "tap"]); if (name.startsWith("say")) sounds.push([t, name.endsWith("him") ? "pop1" : "pop2"]); }
   sounds.push([mark("same0"), "yes"], [mark("same1"), "yes"], [mark("score"), "win"], [mark("drawn") + 0.1, "yes"], [mark("reveal"), "yes"], [mark("thrown"), "whoosh"], [mark("thrown") + 0.72, "land"], [mark("kissed"), "whoosh"], [mark("kissed") + 0.72, "kiss"], [11.9, "fly"], [14, "win"], [50, "off"], [50.02, "win"], [59, "off"], [3.45, "cloth"], [56.4, "cloth"], [6.35, "whoosh"], [16.4, "whoosh"], [24.2, "whoosh"], [36.4, "whoosh"], [24.5, "pop1"], [29.4, "pop1"], [31.2, "pop1"]);
-  return { length: 62, clips, captions, phones, cast, logos, bits, gone: 56.98, cloths: [3.5, 56.45], flashes: [50], bumps: [24.5, 29.4, 31.2], glow: [[13.9, 16], [49.9, 53], [58.9, 63]], sounds };
+  // What she says, and when. voice.py turns these into voice.wav.
+  const voice = [
+    [0.5, "What if you met someone... without seeing them?"], [4.15, "BlindX. Blind dates with strangers."], [7, "Say who you would like to meet. No name, no photo."],
+    [10.2, "Then fly to a stranger, near you, or anywhere in the world."], [14.1, "It's a date!"], [17.3, "Just talk. They only see a made-up name, and your country."],
+    [24.8, "Play something silly. Pick in secret, and see if you think alike."], [31.6, "Draw together, live."], [37, "Throw a rose..."], [42.2, "and get a kiss back."],
+    [45.4, "If you both press Match..."], [47.6, "If only you do, they'll never know."], [50.1, "the blindfolds come off!"], [53.8, "Not a potato."], [57.8, "BlindX. Go on a blind date. It's free."],
+  ];
+  return { length: 62, voice, clips, captions, phones, cast, logos, bits, gone: 56.98, cloths: [3.5, 56.45], flashes: [50], bumps: [24.5, 29.4, 31.2], glow: [[13.9, 16], [49.9, 53], [58.9, 63]], sounds };
 };

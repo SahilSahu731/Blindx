@@ -224,6 +224,24 @@ for side in (0, 1):
 mix += fx
 mix = np.tanh(mix / np.percentile(np.abs(mix), 99.95) * 0.9)  # rounds off the few loudest peaks
 mix *= 0.68 / np.abs(mix).max()
+
+# ---------- her voice, from voice.py: the music steps back while she talks ----------
+if os.path.exists(f"{BOX}/voice.wav"):
+    with wave.open(f"{BOX}/voice.wav") as one:
+        raw = np.frombuffer(one.readframes(one.getnframes()), "<i2" if one.getsampwidth() == 2 else "<f4")
+    if raw.dtype == np.int16:
+        voice = raw.astype(float) / 32768
+    else:
+        voice = raw.astype(float)
+    voice = np.pad(voice, (0, max(0, N - len(voice))))[:N]
+    voice = high(voice, 90)
+    # How much she is talking, smoothed so the music glides down before her first word and back up after her last.
+    talk = np.convolve(np.abs(voice) > 0.02, np.ones(int(0.35 * SR)) / int(0.35 * SR), "same")
+    talk = np.clip(np.convolve(talk, np.ones(int(0.25 * SR)) / int(0.25 * SR), "same") * 3, 0, 1)
+    mix *= 1 - 0.55 * talk
+    mix += 0.95 * voice  # in the middle, a touch of the room so she sits in the same space
+    mix[0] += 0.05 * np.roll(voice, int(0.021 * SR)); mix[1] += 0.05 * np.roll(voice, int(0.027 * SR))
+    mix *= 0.9 / np.abs(mix).max()
 n = int(LENGTH * SR)
 mix = mix[:, :n]
 mix[:, -int(0.9 * SR) :] *= np.linspace(1, 0, int(0.9 * SR)) ** 1.5

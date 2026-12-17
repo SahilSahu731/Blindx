@@ -95,4 +95,4 @@ window.frame = async (t) => {
   $("flash").style.opacity = story.flashes.reduce((sum, at) => sum + (t >= at ? 0.75 * clamp(1 - (t - at) / 0.35) ** 2 : 0), 0);
   last = t;
 };
-window.sounds = story.sounds; await document.fonts.load("800 90px 'Rethink Sans'"); await document.fonts.load("500 40px 'Rethink Sans'"); await document.fonts.load("90px 'Covered By Your Grace'"); await document.fonts.ready; window.ready = true;
+window.sounds = story.sounds; window.voice = story.voice; await document.fonts.load("800 90px 'Rethink Sans'"); await document.fonts.load("500 40px 'Rethink Sans'"); await document.fonts.load("90px 'Covered By Your Grace'"); await document.fonts.ready; window.ready = true;

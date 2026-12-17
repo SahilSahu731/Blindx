@@ -51,15 +51,12 @@ footer{position:relative;z-index:3;flex:none;background:var(--ink);padding:11px 
 #coffee{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 18px 6px 13px;border-radius:99px;background:var(--sun);font-size:16px;box-shadow:0 3px 0 #151a4559}
 #sponsor{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 18px 6px 14px;border-radius:99px;background:#ff9fc0;color:var(--ink);font-size:16px;font-weight:700;line-height:1.2;text-decoration:none;box-shadow:0 3px 0 #151a4559;transition:transform .12s,box-shadow .12s}
 #sponsor:hover{background:#ffb1cc;transform:translateY(-2px);box-shadow:0 5px 0 #151a4559}#sponsor:active{transform:translateY(2px);box-shadow:0 1px 0 #151a4559}#sponsor:focus-visible{outline-color:#fff}
-#sponsor svg{flex:none;width:21px;height:21px;fill:#fff;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}#sponsor b{font:inherit}
+#sponsor svg{flex:none;width:21px;height:21px;fill:#fff;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#sponsor b{font:inherit}
 #coffee:hover{background:#ffe267;box-shadow:0 5px 0 #151a4559}
 #coffee:active{box-shadow:0 1px 0 #151a4559}
 #coffee:focus-visible{outline-color:#fff}
 #coffee b{font:inherit}
 .cup{flex:none;width:25px;height:25px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.steam{opacity:.75}
-:is(#coffee,#buy):hover .steam{animation:steam .9s ease-in-out infinite}
-@keyframes steam{0%{translate:0 2px;opacity:0}50%{opacity:1}100%{translate:0 -2px;opacity:0}}
 
 /* Below the first screen. It covers the crowd as it slides up. */
 .first{min-height:100%;padding-bottom:24px}
@@ -82,7 +79,7 @@ footer{position:relative;z-index:3;flex:none;background:var(--ink);padding:11px 
 .gifts>#cup{background:var(--sun)}
 #buy{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:18px;padding:10px 22px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
 #buy[href]:hover{background:#232a63}#buy:not([href]){opacity:.75}
-#buy .cup{stroke:#fff}#buy .cup path[fill]{fill:#ffffff2e}
+#buy .cup{stroke:#fff}
 #join{display:inline-grid;place-items:center;min-height:44px;margin-top:14px;padding:8px 18px;border-radius:12px;background:var(--soft);color:var(--ink);font-weight:700;text-decoration:none}
 #join:hover{background:#d8deff}
 #sponsors{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -202,7 +199,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 /* A glint and a small hop now and then, so it doesn't go unseen. */
 .invite::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 42%,#ffffff8c 50%,#fff0 58%) no-repeat -120% 0/100% 100%;animation:glint 5s ease-in-out 1.5s infinite}
 @keyframes glint{0%,70%{background-position:-120% 0}95%,100%{background-position:120% 0}}
-.plane{position:relative;flex:none;width:24px;height:24px;overflow:visible;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round;animation:hover 5s ease-in-out 1.5s infinite}
+.plane{position:relative;flex:none;width:24px;height:24px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:hover 5s ease-in-out 1.5s infinite}
 @keyframes hover{0%,72%,100%{transform:none}80%{transform:translate(3px,-5px) rotate(-12deg)}88%{transform:translate(-1px,1px) rotate(5deg)}}
 .invite:hover .plane{animation:hover .9s ease-in-out infinite}
 .invite.away .plane{animation:none;opacity:0}
@@ -262,7 +259,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 @keyframes closer{from{translate:0 0}to{translate:calc(var(--way,1)*12px) 0}}
 /* Photos wait until you both choose each other. */
 .lock{display:none;position:absolute;right:3px;bottom:5px;width:17px;height:17px;padding:2px;border-radius:50%;background:var(--ink)}
-.lock svg{display:block;width:13px!important;height:13px!important;stroke:#fff!important;stroke-width:3!important}
+.lock svg{display:block;width:13px!important;height:13px!important;fill:none!important;stroke:#fff!important;stroke-width:2.6!important}
 .locked .lock{display:block}
 .locked>svg{opacity:.55}
 @keyframes pop{from{translate:0 40%;scale:.3;opacity:0}}
@@ -272,7 +269,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 /* One panel holds who you're talking to, what you can do, and the question. */
 #top{flex:none;border-radius:20px;background:#2a40c9;box-shadow:0 4px 18px #10195a4d}
 #bar{position:relative;z-index:6;padding:10px 12px;display:flex;align-items:center;gap:8px;flex:none}
-#bar button svg,#report2 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bar button svg,#report2 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #bar button svg.full{fill:currentColor}
 #face{flex:none;width:52px;height:52px;margin-right:4px;border-radius:50%;background:#4a64f0;overflow:hidden}
 #face svg{display:block;width:100%}
@@ -307,7 +304,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 }
 #card #keep{position:relative;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 8px auto;padding:5px 17px 5px 13px;border-radius:14px;box-shadow:none;font-size:15px}
 #card #keep[hidden]{display:none}#keep b{font:inherit}
-#keep svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#keep svg.full{fill:currentColor}
+#keep svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#keep svg.full{fill:currentColor}
 #card #keep:hover:enabled{transform:none;box-shadow:none}#card #keep:active:enabled{scale:.95}
 #bar #leave{background:#fff;color:var(--ink)}
 #bar #leave:hover{background:#e3e7ff}
@@ -492,7 +489,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #box #text{min-width:0;width:100%}
 #say #smile{position:absolute;left:2px;top:0;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:12px;background:none;box-shadow:none;color:#4a5080;transform:none}
 #say #smile:hover,#say #smile[aria-expanded=true]{color:var(--ground)}
-#smile svg{width:23px;height:23px}
+#smile svg{width:23px;height:23px;stroke-width:1.8}
 #say #text{padding-left:46px;padding-right:90px}
 #say :is(#smile,#emojis button):focus-visible{outline-color:var(--ground);outline-offset:-3px}
 #emojis{position:absolute;z-index:3;left:0;bottom:calc(100% + 8px);width:min(100%,400px);max-height:min(264px,38dvh);overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px;padding:10px;background:#fff;border-radius:20px;box-shadow:0 6px 0 #151a4540;animation:bubble .18s ease-out}
@@ -525,7 +522,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #say :is(#photo,#mic){position:absolute;top:0;display:grid;place-items:center;width:42px;min-height:44px;padding:0;border-radius:12px;background:none;box-shadow:none;color:#4a5080;transform:none}
 #say #photo{right:44px}#say #mic{right:4px}
 #say :is(#photo,#mic):hover{color:var(--ground)}
-:is(#photo,#mic,#recx) svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:is(#photo,#mic,#recx) svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #say :is(#photo,#mic,#recx):focus-visible{outline-color:var(--ground);outline-offset:-3px}
 #say.recording :is(#box,[type=submit]){display:none!important}
 #rec{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding-right:14px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 3px 12px #10195a4d}
@@ -547,8 +544,7 @@ select{flex:1;min-height:48px;padding:8px 14px;border:0;border-radius:12px;backg
 #text::placeholder{color:#666c99;opacity:1}
 #say button{min-height:44px;border-radius:14px;padding:6px 22px;font-size:16px;box-shadow:0 3px 12px #10195a4d}
 #friends{flex:none;position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px 8px 13px;border-radius:99px;font-size:16px;box-shadow:0 3px 0 #151a4559}
-#friends svg{flex:none;width:24px;height:24px;fill:#c3b4ff;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#friends svg path:last-child{fill:none}
+#friends svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #near{display:grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:#4be38a;color:var(--ink);font-size:14px;font-weight:800;line-height:1}
 #knock{position:relative;z-index:5;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;background:#fff;color:var(--ink);padding:12px 20px;font-weight:700}
 #knock button{min-height:44px;padding:8px 18px;font-size:15px}
@@ -595,7 +591,7 @@ dialog p{margin-bottom:18px}
 @media(hover:hover){#box [data-tip]::after{top:auto;bottom:100%;margin:0 0 11px}#box [data-tip]::before{top:auto;bottom:100%;margin:0 0 5px;border:6px solid #0000;border-bottom:0;border-top-color:#fff}}
 /* Send: words and a plane, or only the plane on a phone. */
 #say :is([type=submit],#recgo){display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 17px 6px 20px}
-#say :is([type=submit],#recgo) svg{width:20px;height:20px;flex:none;fill:currentColor}
+#say :is([type=submit],#recgo) svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:560px){#say :is([type=submit],#recgo){width:46px;min-height:46px;padding:0;border-radius:50%}#say :is([type=submit],#recgo) span{display:none}#say :is([type=submit],#recgo) svg{width:22px;height:22px;translate:1px 0}}
 @media(max-width:400px){#foot nav{justify-content:space-between;gap:0 4px}#foot nav a{font-size:13px;letter-spacing:-.01em;margin:0;padding-inline:2px}}
 /* With the Friends button there too, the smallest phones have no room. */

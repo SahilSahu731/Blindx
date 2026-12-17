@@ -16,7 +16,7 @@ dotenv.config({ path: path.join(webRoot, ".env"), quiet: true });
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 const local = `http://localhost:${port}`;
-if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : (process.env.RENDER_EXTERNAL_URL || "https://blindx.site").replace(/\/$/, "");
+if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : "https://blindx.site";
 
 const [{ default: connectDB }, { initSocket }, { createApplication }] = await Promise.all([
   import("./src/server/config/db.js"),

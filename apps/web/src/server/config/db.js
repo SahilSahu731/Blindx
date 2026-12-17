@@ -46,8 +46,7 @@ const connectDB = async () => {
 
     if (isSrvLookupError(error) && uri.startsWith("mongodb+srv://")) {
       console.error(`Could not resolve Atlas SRV host: ${getMongoHost(uri)}`);
-      console.error("Fix MONGO_URI with the exact Atlas connection string, or use local dev MongoDB:");
-      console.error("Set MONGO_URI to a local mongodb://127.0.0.1:27017/psst value when developing.");
+      console.error("Copy the connection string again from Atlas (Connect, then Drivers) into MONGO_URI.");
     }
 
     throw error;

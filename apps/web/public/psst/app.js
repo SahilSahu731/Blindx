@@ -1,6 +1,7 @@
 import { COUNTRIES, ownCountry } from "./countries.js";
 import { FAVS, ROUNDS } from "./games.js";
 import { makeGlobe } from "./globe.js";
+import { icon } from "./icons.js";
 import { record, shrink, upload } from "./media.js";
 import { face, person } from "./people.js";
 import { TAPS } from "./questions.js";
@@ -293,7 +294,7 @@ const meet = (now, known) => {
     if (!still()) return;
     $("metyou").innerHTML = person(seedOf(chat.you)); $("metthem").innerHTML = person(seedOf(chat.them));
     $("metyoun").textContent = "You"; $("metthemn").textContent = chat.them;
-    $("spark").textContent = date ? "💘" : "🙌";
+    $("spark").replaceChildren(icon(date ? "cupid" : "sparkle"));
     $("met").classList.toggle("seen", Boolean(known)); $("met").hidden = false;
     await rest(calm.matches ? 0 : 560);
     if (!still()) return;
@@ -315,7 +316,7 @@ const unmask = async () => {
   shut = () => { open = false; skip(); };
   const escape = (event) => { if (event.key === "Escape") shut(); };
   $("revyou").innerHTML = person(seedOf(chat.you)); $("revthem").innerHTML = person(seedOf(chat.them)); $("revthemn").textContent = chat.them;
-  $("revealh").textContent = "It's a match!"; $("revealp").textContent = "Blindfolds off in three, two, one…"; $("revspark").textContent = now.mode === "date" ? "💞" : "🤝";
+  $("revealh").textContent = "It's a match!"; $("revealp").textContent = "Blindfolds off in three, two, one…"; $("revspark").replaceChildren(icon(now.mode === "date" ? "hearts" : "friends"));
   box.className = ""; box.hidden = false;
   box.addEventListener("pointerdown", shut); addEventListener("keydown", escape);
   await rest(calm.matches ? 600 : 1250);
@@ -516,7 +517,7 @@ const fail = (answer) => {
 /* ---------- games ---------- */
 const make = (tag, text = "", className = "") => { const one = document.createElement(tag); one.textContent = text; one.className = className; if (tag === "button") one.type = "button"; return one; };
 const choices = (...buttons) => { const row = make("div", "", "row"); row.append(...buttons); return row; };
-const GAMES = { same: ["⚡", "Same or not?", "Pick at the same time. Do you match?"], truth: ["🍾", "Truth or dare", "Spin the bottle and see who's up."], draw: ["🎨", "Draw together", "One board, two pens."] };
+const GAMES = { same: ["bolt", "Same or not?", "Pick at the same time. Do you match?"], truth: ["bottle", "Truth or dare", "Spin the bottle and see who's up."], draw: ["palette", "Draw together", "One board, two pens."] };
 const doing = async (event, data) => { const now = chat; const answer = await ask(event, data); if (chat === now && !chat.over && !answer.ok) note(fail(answer), 4000); return answer.ok; };
 const pop = (menu, button, open) => {
   menu.hidden = !open; button.setAttribute("aria-expanded", String(open));
@@ -530,10 +531,10 @@ $("play").onclick = () => {
   showMenu(false); showFavs(false); showGames($("games").hidden);
 };
 const play = (type) => { showGames(false); return doing("play", { type }); };
-$("games").append(...Object.entries(GAMES).map(([type, [icon, name, about]]) => {
+$("games").append(...Object.entries(GAMES).map(([type, [picture, name, about]]) => {
   const button = document.createElement("button"); button.type = "button";
   const text = document.createElement("span"); const line = document.createElement("small"); line.textContent = about; text.append(name, line);
-  const tile = document.createElement("i"); tile.textContent = icon; tile.ariaHidden = "true";
+  const tile = document.createElement("i"); tile.append(icon(picture)); tile.ariaHidden = "true";
   button.append(tile, text); button.onclick = () => play(type); return button;
 }));
 /* ---------- throwing things ---------- */
@@ -553,9 +554,9 @@ $("things").append(...Object.entries(THINGS).map(([thing, [icon, name]]) => {
 const showFavs = (open) => pop($("favs"), $("fav"), open);
 $("fav").onclick = () => { if (!chat || chat.over) return; showMenu(false); showGames(false); showThings(false); showFavs($("favs").hidden); };
 const askFav = (thing) => { if (!chat || chat.over) return; showFavs(false); send(`What's your fav ${thing}?`); };
-$("favlist").append(...FAVS.map(([icon, name]) => {
+$("favlist").append(...FAVS.map(([picture, name]) => {
   const button = document.createElement("button"); button.type = "button";
-  const picture = document.createElement("i"); picture.textContent = icon; picture.ariaHidden = "true"; button.append(picture, name);
+  const tile = document.createElement("i"); tile.append(icon(picture)); tile.ariaHidden = "true"; button.append(tile, name);
   button.onclick = () => askFav(name); return button;
 }));
 $("favown").onsubmit = (event) => {
@@ -610,7 +611,7 @@ const drawMatch = (game) => {
     if (!calm.matches) button.animate([{ transform: "rotateY(90deg)" }, { transform: "none" }], { duration: 380, delay: side * 90, fill: "backwards", easing: "cubic-bezier(.2,1.4,.4,1)" });
     return button;
   }));
-  setStage("Same or not?", `${game.round} of ${ROUNDS} · ${game.score} the same`, row, make("p", same ? "Same! 🎉" : "Opposites! 😄", "verdict"));
+  setStage("Same or not?", `${game.round} of ${ROUNDS} · ${game.score} the same`, row, make("p", same ? "Same!" : "Opposites!", "verdict"));
 };
 
 const drawTruth = (game, fresh) => {

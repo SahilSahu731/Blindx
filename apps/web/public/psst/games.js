@@ -27,4 +27,4 @@ export const DRAWINGS = {
 };
 export const ROUNDS = 5; // pairs in one game of Same or not?
 // Tapping one asks "What's your fav …?"
-export const FAVS = [["🎵", "song"], ["🎬", "film"], ["🍕", "food"], ["🌍", "place"], ["🎨", "colour"], ["📺", "show"], ["🎤", "singer"], ["🎮", "game"], ["📚", "book"], ["🍂", "season"], ["🍿", "snack"], ["🐾", "animal"], ["☕", "drink"], ["⚽", "sport"], ["💭", "memory"]];
+export const FAVS = ["song", "film", "food", "place", "colour", "show", "singer", "game", "book", "season", "snack", "animal", "drink", "sport", "memory"].map((name) => [name, name]);

@@ -5,7 +5,8 @@ services:
     runtime: node
     plan: free
     region: singapore # the closest to India
-    buildCommand: npm ci && npm run build
+    # --include=dev: NODE_ENV=production below would otherwise skip TypeScript, which the build needs.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /_health
     autoDeploy: true

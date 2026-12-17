@@ -1,0 +1,39 @@
+# Render reads this when you choose New > Blueprint. Put it in a workspace of its own, so it has its own 750 free hours.
+services:
+  - type: web
+    name: blindx
+    runtime: node
+    plan: free
+    region: singapore # the closest to India
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /_health
+    autoDeploy: true
+    # One instance only: people waiting and chatting live in its memory.
+    numInstances: 1
+    domains:
+      - blindx.site
+      - www.blindx.site
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_ALLOW_INDEXING
+        value: "true"
+      - key: CLIENT_URL
+        value: https://blindx.site
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://blindx.site
+      # Typed in on Render's page, never written here.
+      - key: MONGO_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NEXT_PUBLIC_PSST_CONTACT
+        sync: false
+      # Render's own proxy adds its address after the visitor's, so the visitor is two steps back.
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      - key: PSST_CLOSED
+        value: "false"

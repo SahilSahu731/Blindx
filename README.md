@@ -70,6 +70,11 @@ and its messages have their own tab.
 
 ## Before putting it online
 
+BlindX runs on Render's free plan from `render.yaml`: in a new Render workspace, New > Blueprint, pick this repository,
+and type in `MONGO_URI` and `NEXT_PUBLIC_PSST_CONTACT` when it asks. A free UptimeRobot check on `https://blindx.site/_health`
+every 5 minutes keeps it from sleeping. `deploy/` has the files for running it on a server of your own instead.
+
+
 - Set `MONGO_URI`, `SESSION_SECRET` (32 characters or more), `CLIENT_URL` and `NEXT_PUBLIC_SITE_URL` (both https://blindx.site, which is also what they fall back to).
 - Optional: `NEXT_PUBLIC_PSST_CONTACT` is a public email address, shown beside the contact form. `NEXT_PUBLIC_PSST_OFFICER` is the name of
   the person in charge of complaints, which India asks for. Both are public and are read when the site is built.

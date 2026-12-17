@@ -36,7 +36,7 @@ try {
   process.exit(1);
 }
 
-server.listen(port, hostname, () => { console.log(`Psst is ready at ${development ? local : process.env.CLIENT_URL}`); });
+server.listen(port, hostname, () => { console.log(`Blindr is ready at ${development ? local : process.env.CLIENT_URL}`); });
 
 let closing = false;
 const close = async (signal) => {

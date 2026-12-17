@@ -1,4 +1,4 @@
-# Psst
+# Blindr
 
 Anonymous blind dates and blind friendships: a text chat with a stranger you can't see.
 One Node process serves the pages (Next.js), the API (Express) and the chat (socket.io), all from `apps/web`.

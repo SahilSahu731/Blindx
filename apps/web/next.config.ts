@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Psst used to live at /psst, before it was the whole site. Its files are still in public/psst.
+  // Blindr used to live at /psst, before it was the whole site. Its files are still in public/psst.
   async redirects() {
     return [
       { source: "/psst", destination: "/", permanent: false },

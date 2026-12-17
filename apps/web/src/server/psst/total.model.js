@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// How many people have ever used Psst. One number: nothing about who they were.
+// How many people have ever used Blindr. One number: nothing about who they were.
 const PsstTotalSchema = new mongoose.Schema({ _id: { type: String, default: "people" }, count: { type: Number, default: 0 } }, { versionKey: false, collection: "psst_totals" });
 const PsstTotal = mongoose.models.PsstTotal || mongoose.model("PsstTotal", PsstTotalSchema);
 

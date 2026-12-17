@@ -144,7 +144,7 @@ const welcome = async (person) => {
   if (before >= NEW_A_DAY || person.counted) return;
   person.counted = true;
   counted.set(person.mark, before + 1);
-  try { total = Math.max(total, await addOne()); } catch (error) { console.error("Psst total failed:", error?.name || "Error"); }
+  try { total = Math.max(total, await addOne()); } catch (error) { console.error("Blindr total failed:", error?.name || "Error"); }
 };
 
 /** What one person sees of the chat: a made-up name and a country, never who the other is. */
@@ -453,7 +453,7 @@ export function openPsst(io) {
     }
     setTimeout(count, Math.max(3000, now.here * 4)).unref();
   };
-  readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Psst total could not be read"));
+  readTotal().then((saved) => { total = Math.max(total, saved); }).catch(() => console.error("Blindr total could not be read"));
   setTimeout(count, 3000).unref();
   setInterval(sweep, 2000).unref();
 
@@ -493,7 +493,7 @@ export function openPsst(io) {
         } catch (error) {
           const code = error instanceof Refusal ? error.code : error instanceof z.ZodError ? "INVALID" : "FAILED";
           // Never log what was said.
-          if (code === "FAILED") console.error("Psst event failed:", name, error?.name || "Error");
+          if (code === "FAILED") console.error("Blindr event failed:", name, error?.name || "Error");
           answer({ ok: false, code, error: REFUSED[code] });
         }
       });

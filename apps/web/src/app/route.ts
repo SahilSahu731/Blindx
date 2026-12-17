@@ -16,7 +16,7 @@ export async function GET() {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "WebApplication", name: "Psst", url: `${site}/`, description: about, image: `${site}/psst/share.png`,
+        "@type": "WebApplication", name: "Blindr", url: `${site}/`, description: about, image: `${site}/psst/share.png`,
         applicationCategory: "SocialNetworkingApplication", operatingSystem: "Any", browserRequirements: "Needs JavaScript",
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       },

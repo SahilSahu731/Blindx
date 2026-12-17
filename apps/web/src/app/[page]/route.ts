@@ -3,18 +3,18 @@ import { join } from "node:path";
 
 import { contact, officer, robots, site } from "../site";
 
-// The rules, privacy, terms, contact and sponsors pages of Psst. Only the two forms need JavaScript.
+// The rules, privacy, terms, contact and sponsors pages of Blindr. Only the two forms need JavaScript.
 export const dynamic = "force-static";
 export const dynamicParams = false;
 
 // Change this with the text. When people should agree again, also change AGREED in public/psst/app.js.
 const DATE = "16 December 2026";
 const PAGES: Record<string, [title: string, about: string]> = {
-  rules: ["Rules", "How to be a good stranger on Psst, how to stay safe, and what happens when someone breaks the rules."],
-  privacy: ["Privacy", "What Psst knows about you, why, and how long it is kept. There is no account and chats are not saved unless reported."],
-  terms: ["Terms", "The agreement for using Psst, a free and anonymous chat with strangers for adults."],
-  contact: ["Contact", "Write to the people behind Psst about safety, a problem, an idea or your privacy. No account needed."],
-  sponsors: ["Sponsors", "Put your logo on Psst and help keep it free. What you get, what we never share, and how to ask."],
+  rules: ["Rules", "How to be a good stranger on Blindr, how to stay safe, and what happens when someone breaks the rules."],
+  privacy: ["Privacy", "What Blindr knows about you, why, and how long it is kept. There is no account and chats are not saved unless reported."],
+  terms: ["Terms", "The agreement for using Blindr, a free and anonymous chat with strangers for adults."],
+  contact: ["Contact", "Write to the people behind Blindr about safety, a problem, an idea or your privacy. No account needed."],
+  sponsors: ["Sponsors", "Put your logo on Blindr and help keep it free. What you get, what we never share, and how to ask."],
 };
 export const generateStaticParams = () => Object.keys(PAGES).map((page) => ({ page }));
 

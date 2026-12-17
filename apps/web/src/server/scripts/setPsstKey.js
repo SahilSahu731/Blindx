@@ -1,4 +1,4 @@
-// Sets the six digit key of Psst's admin page: npm run psst:key
+// Sets the six digit key of Blindr's admin page: npm run psst:key
 // It asks for the key here and saves only a hash of it, in the database MONGO_URI points to.
 import readline from "node:readline";
 

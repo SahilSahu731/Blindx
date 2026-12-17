@@ -15,7 +15,7 @@ const call = async (path, data) => {
     const said = await answer.json().catch(() => ({}));
     if (answer.status === 401 && path !== "door") showDoor("You were signed out. Enter your key again.");
     return { ...said, ok: answer.ok && said.success !== false, error: said.error || "That didn't work. Try again." };
-  } catch { return { ok: false, error: "We can't reach Psst right now. Try again." }; }
+  } catch { return { ok: false, error: "We can't reach Blindr right now. Try again." }; }
 };
 
 /* ---------- the door ---------- */
@@ -113,7 +113,7 @@ const drawNote = (note) => {
   top.append(make("h2", note.brand || (TOPICS[note.topic] ?? note.topic))); if (["safety", "law"].includes(note.topic)) top.append(make("span", "Look at this first", "tag"));
   top.append(make("span", new Date(note.at).toLocaleString(undefined, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }), "when"));
   const words = make("p", note.text, "words"); words.dir = "auto";
-  if (note.email) { const reply = make("a", `Reply to ${note.email}`); reply.href = `mailto:${encodeURIComponent(note.email).replace("%40", "@")}?subject=${encodeURIComponent("Your message to Psst")}`; acts.append(reply); }
+  if (note.email) { const reply = make("a", `Reply to ${note.email}`); reply.href = `mailto:${encodeURIComponent(note.email).replace("%40", "@")}?subject=${encodeURIComponent("Your message to Blindr")}`; acts.append(reply); }
   const gone = make("button", "Delete"); gone.type = "button"; let asked;
   gone.onclick = async () => {
     if (!asked) { gone.textContent = "Delete for good?"; asked = setTimeout(() => { asked = 0; gone.textContent = "Delete"; }, 4000); return; }

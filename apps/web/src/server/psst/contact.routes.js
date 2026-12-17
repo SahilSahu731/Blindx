@@ -32,7 +32,7 @@ const handle = (work) => async (req, res) => {
     const [status, body] = await work(req);
     return res.status(status).json({ success: status < 400, ...body });
   } catch (error) {
-    console.error("Psst contact failed:", error?.name || "Error");
+    console.error("Blindr contact failed:", error?.name || "Error");
     return res.status(500).json({ success: false, error: SAVED, requestId: req.id });
   }
 };

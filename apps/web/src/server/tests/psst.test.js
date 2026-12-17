@@ -15,6 +15,20 @@ import { saysMinor, scan } from "../psst/safety.js";
 
 process.env.PSST_GRACE_MS = "400";
 
+test("the live site sends its scripts minified and compressed, with the same safety headers as the pages", async () => {
+  const { default: express } = await import("express"); const { prepareSmallFiles } = await import("../utils/smallFiles.js");
+  const app = express(); app.use(await prepareSmallFiles(new URL("../../..", import.meta.url).pathname)); app.use((req, res) => res.status(404).end());
+  const server = app.listen(0); const url = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const plain = await readFile(new URL("../../../public/psst/app.js", import.meta.url), "utf8");
+    const res = await fetch(`${url}/psst/app.js`, { headers: { "accept-encoding": "br" } }); const body = await res.text();
+    assert.equal(res.status, 200); assert.match(res.headers.get("content-type"), /javascript/); assert.match(res.headers.get("content-security-policy"), /default-src 'none'/);
+    assert.ok(body.length < plain.length * 0.8, "minified"); assert.match(body, /import/);
+    assert.equal((await fetch(`${url}/psst/app.js`, { headers: { "if-none-match": res.headers.get("etag") } })).status, 304);
+    assert.equal((await fetch(`${url}/psst/style.css`)).status, 200); assert.equal((await fetch(`${url}/psst/nothing.js`)).status, 404);
+  } finally { server.close(); }
+});
+
 test("people who say they are under 18 are noticed, and ordinary numbers are not", () => {
   for (const text of ["I'm 15", "im 14 btw", "16 f india", "m17", "i am 13 years old", "I'm a minor", "im in 9th grade"]) assert.ok(saysMinor(text), text);
   for (const text of ["I'm 25", "I'm 10 minutes late", "i'm 9 months pregnant", "I am 12 years sober", "im 15k in debt", "I'm 6.5 feet tall", "I have 16 cats", "room 15 floor 3", "my son is 15", "I'm 100 percent sure"]) assert.ok(!saysMinor(text), text);

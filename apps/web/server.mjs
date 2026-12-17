@@ -18,16 +18,17 @@ const hostname = process.env.BIND_HOST || "0.0.0.0";
 const local = `http://localhost:${port}`;
 if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : "https://blindx.site";
 
-const [{ default: connectDB }, { initSocket }, { createApplication }] = await Promise.all([
+const [{ default: connectDB }, { initSocket }, { createApplication }, { prepareSmallFiles }] = await Promise.all([
   import("./src/server/config/db.js"),
   import("./src/server/config/socket.js"),
   import("./src/server/index.js"),
+  import("./src/server/utils/smallFiles.js"),
 ]);
 
 const pages = next({ dev: development, dir: webRoot, hostname, port });
 await pages.prepare();
 
-const server = createServer(createApplication({ nextHandler: pages.getRequestHandler() }));
+const server = createServer(createApplication({ nextHandler: pages.getRequestHandler(), smallFiles: development ? null : await prepareSmallFiles(webRoot) }));
 const sockets = initSocket(server);
 try {
   await connectDB();

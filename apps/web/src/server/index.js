@@ -14,7 +14,7 @@ import { makeDoor } from "./psst/door.routes.js";
 import reviewRoutes from "./psst/review.routes.js";
 import { proxyHops } from "./utils/clientAddress.js";
 
-export function createApplication({ nextHandler } = {}) {
+export function createApplication({ nextHandler, smallFiles } = {}) {
   validateProductionEnvironment();
 
   const app = express();
@@ -56,6 +56,7 @@ export function createApplication({ nextHandler } = {}) {
   });
   app.use("/api", api);
 
+  if (smallFiles) app.use(smallFiles);
   if (nextHandler) app.use((req, res, next) => { Promise.resolve(nextHandler(req, res)).catch(next); });
   else app.use((req, res) => { res.status(404).json({ success: false, error: "Route not found" }); });
 

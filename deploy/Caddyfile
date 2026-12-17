@@ -1,0 +1,10 @@
+# Caddy gets the HTTPS certificate by itself and passes visitors (and their live chats) to BlindX.
+# Copy to /etc/caddy/Caddyfile.
+blindx.site {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+www.blindx.site {
+	redir https://blindx.site{uri} permanent
+}

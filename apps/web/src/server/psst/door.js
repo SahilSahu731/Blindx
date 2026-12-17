@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 
-// The lock on Blindr's admin page: one key of six digits. That is only a million keys, so what
+// The lock on BlindX's admin page: one key of six digits. That is only a million keys, so what
 // keeps people out is how few of them anybody gets to try. Tries are counted in the database,
 // before the key is looked at, so neither a restart nor many at once gives extra ones.
 const MINUTE = 60 * 1000;

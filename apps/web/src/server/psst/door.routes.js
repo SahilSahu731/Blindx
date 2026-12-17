@@ -24,7 +24,7 @@ export const makeDoor = (store) => {
   routes.use(cookieParser());
   const safely = (work) => async (req, res, next) => {
     try { await work(req, res, next); } catch (error) {
-      console.error("Blindr door failed:", error?.name || "Error");
+      console.error("BlindX door failed:", error?.name || "Error");
       res.status(500).json({ success: false, error: "Something broke on our side. Try again.", requestId: req.id });
     }
   };

@@ -19,7 +19,7 @@ form.onsubmit = async (event) => {
   event.preventDefault(); if (send.disabled) return;
   const data = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
   send.disabled = true; send.textContent = "Sending…"; $("wrong").textContent = "";
-  let problem = "We can't reach Blindr right now. Your message is still here, so try again in a moment.";
+  let problem = "We can't reach BlindX right now. Your message is still here, so try again in a moment.";
   try {
     const options = { credentials: "same-origin", cache: "no-store" };
     const { csrfToken } = await (await fetch("/api/csrf", options)).json();

@@ -16,7 +16,7 @@ dotenv.config({ path: path.join(webRoot, ".env"), quiet: true });
 const port = Number(process.env.PORT || 3000);
 const hostname = process.env.BIND_HOST || "0.0.0.0";
 const local = `http://localhost:${port}`;
-if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : (process.env.RENDER_EXTERNAL_URL || "").replace(/\/$/, "");
+if (!process.env.CLIENT_URL) process.env.CLIENT_URL = development ? local : (process.env.RENDER_EXTERNAL_URL || "https://blindx.site").replace(/\/$/, "");
 
 const [{ default: connectDB }, { initSocket }, { createApplication }] = await Promise.all([
   import("./src/server/config/db.js"),
@@ -36,7 +36,7 @@ try {
   process.exit(1);
 }
 
-server.listen(port, hostname, () => { console.log(`Blindr is ready at ${development ? local : process.env.CLIENT_URL}`); });
+server.listen(port, hostname, () => { console.log(`BlindX is ready at ${development ? local : process.env.CLIENT_URL}`); });
 
 let closing = false;
 const close = async (signal) => {

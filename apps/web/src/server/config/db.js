@@ -30,7 +30,7 @@ const connectDB = async () => {
   const uri = process.env.MONGO_URI;
 
   if (!uri) {
-    throw new Error("MONGO_URI is missing. Set it in apps/web/.env.local before starting Blindr.");
+    throw new Error("MONGO_URI is missing. Set it in apps/web/.env.local before starting BlindX.");
   }
 
   try {

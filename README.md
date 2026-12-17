@@ -1,4 +1,4 @@
-# Blindr
+# BlindX
 
 Anonymous blind dates and blind friendships: a text chat with a stranger you can't see.
 One Node process serves the pages (Next.js), the API (Express) and the chat (socket.io), all from `apps/web`.
@@ -70,7 +70,7 @@ and its messages have their own tab.
 
 ## Before putting it online
 
-- Set `MONGO_URI`, `SESSION_SECRET` (32 characters or more), `CLIENT_URL` and `NEXT_PUBLIC_SITE_URL` (both the https address). `render.yaml` lists them all.
+- Set `MONGO_URI`, `SESSION_SECRET` (32 characters or more), `CLIENT_URL` and `NEXT_PUBLIC_SITE_URL` (both https://blindx.site, which is also what they fall back to). `render.yaml` lists them all.
 - Optional: `NEXT_PUBLIC_PSST_CONTACT` is a public email address, shown beside the contact form. `NEXT_PUBLIC_PSST_OFFICER` is the name of
   the person in charge of complaints, which India asks for. Both are public and are read when the site is built.
 - Set `TRUST_PROXY_HOPS` to the number of proxies in front of the server (1 if unset). Wrong, and everyone looks like one address:

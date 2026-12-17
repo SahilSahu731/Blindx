@@ -642,7 +642,7 @@ const savePicture = (game) => {
   const sheet = document.createElement("canvas"); sheet.width = SIZE[0]; sheet.height = SIZE[1] + 110; const pen = sheet.getContext("2d");
   pen.fillStyle = "#3350e6"; pen.fillRect(0, 0, sheet.width, sheet.height); pen.fillStyle = "#fff"; pen.fillRect(0, 0, ...SIZE); pen.drawImage(board, 0, 0);
   const font = getComputedStyle(document.body).fontFamily; pen.textBaseline = "middle";
-  pen.font = `800 32px ${font}`; pen.fillText(game.prompt, 32, SIZE[1] + 40, 936); pen.font = `500 23px ${font}`; pen.fillText("drawn by two strangers on Blindr", 32, SIZE[1] + 79);
+  pen.font = `800 32px ${font}`; pen.fillText(game.prompt, 32, SIZE[1] + 40, 936); pen.font = `500 23px ${font}`; pen.fillText("drawn by two strangers on BlindX", 32, SIZE[1] + 79);
   sheet.toBlob((blob) => { const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = "psst-drawing.png"; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 10_000); });
 };
 const drawBoard = (game) => {
@@ -877,11 +877,11 @@ socket.on("hello", (data) => {
 socket.on("connect_error", (error) => {
   reveal();
   sayHere("");
-  if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "Blindr is closed for now. Come back soon." : error.message === "CROWDED" ? "Too many people are using Blindr from your network. Try again later." : "We can't reach Blindr right now. Still trying."; }
+  if (screen !== "chat") { $("err").textContent = error.message === "CLOSED" ? "BlindX is closed for now. Come back soon." : error.message === "CROWDED" ? "Too many people are using BlindX from your network. Try again later." : "We can't reach BlindX right now. Still trying."; }
 });
 socket.on("connect", () => { if (screen === "home") $("err").textContent = ""; });
 socket.on("disconnect", (reason) => {
-  if (reason === "io server disconnect") { if (screen === "chat") closeChat("This chat moved", "It's open somewhere else now."); else { home(); $("err").textContent = "Blindr is open in another tab now."; } return; }
+  if (reason === "io server disconnect") { if (screen === "chat") closeChat("This chat moved", "It's open somewhere else now."); else { home(); $("err").textContent = "BlindX is open in another tab now."; } return; }
   if (screen === "chat" && !chat.over) note("Your connection dropped. Reconnecting…");
 });
 // The dot is only for the live number, not for messages in the same place.
@@ -1104,7 +1104,7 @@ for (const id of ["link", "link2"]) {
   button.onclick = async () => {
     const url = `${location.origin}/`;
     // Phones open their own share sheet; everything else copies the link.
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "Blindr.", text: "Date someone you can't see.", url }); launch(button); say("Invite sent!", true); } catch { /* They closed it. */ } return; }
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ title: "BlindX.", text: "Date someone you can't see.", url }); launch(button); say("Invite sent!", true); } catch { /* They closed it. */ } return; }
     try { await navigator.clipboard.writeText(url); launch(button); say("Link copied!", true); } catch { say(location.host, false); }
   };
 }
@@ -1121,7 +1121,7 @@ $("crowd").addEventListener("wheel", (event) => { $("home").scrollTop += event.d
 $("home").onclick = (event) => { if (event.target.matches("#home,.first")) document.elementsFromPoint(event.clientX, event.clientY).map((one) => one.closest("#crowd>div")).find(Boolean)?.click(); };
 if (COFFEE) $("buy").href = COFFEE; else { $("buy").lastElementChild.textContent = "Coming soon"; $("buy").ariaDisabled = "true"; }
 if (JOIN) $("join").href = JOIN; else $("join").hidden = true;
-if (SPONSORS.length) $("sponp").textContent = "Thank you for keeping Blindr free.";
+if (SPONSORS.length) $("sponp").textContent = "Thank you for keeping BlindX free.";
 $("sponsors").append(...SPONSORS.map(({ name, url, logo: src }) => {
   const li = document.createElement("li"); const link = document.createElement("a"); link.href = url; link.target = "_blank"; link.rel = "sponsored noopener noreferrer";
   if (src) { const img = document.createElement("img"); img.src = src; img.alt = name; img.loading = "lazy"; link.append(img); } else link.textContent = name;

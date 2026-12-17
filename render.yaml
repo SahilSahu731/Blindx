@@ -14,9 +14,9 @@ services:
       - key: NEXT_PUBLIC_ALLOW_INDEXING
         value: "false"
       - key: CLIENT_URL
-        sync: false
+        value: https://blindx.site
       - key: NEXT_PUBLIC_SITE_URL
-        sync: false
+        value: https://blindx.site
       - key: MONGO_URI
         sync: false
       - key: SESSION_SECRET
